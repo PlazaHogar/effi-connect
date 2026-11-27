@@ -1,9 +1,10 @@
-import type { Metadata } from "next";
-import { Inter, Space_Grotesk, Space_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Inter, Plus_Jakarta_Sans, Space_Mono } from "next/font/google";
 import "./globals.css";
 
+// Letras de Effi ERP: Inter para el texto y Plus Jakarta Sans para títulos y cifras.
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
-const grotesk = Space_Grotesk({ variable: "--font-grotesk", subsets: ["latin"], display: "swap" });
+const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"], display: "swap" });
 const mono = Space_Mono({ variable: "--font-space-mono", subsets: ["latin"], weight: ["400", "700"], display: "swap" });
 
 export const metadata: Metadata = {
@@ -11,9 +12,19 @@ export const metadata: Metadata = {
   description: "Guías, estados, novedades y dinero de Effi en vivo.",
 };
 
+export const viewport: Viewport = {
+  themeColor: "#00164e",
+};
+
+// Pone el tema guardado (o el del sistema) antes de pintar, para que no parpadee de claro a oscuro.
+const TEMA = `(function(){try{var t=localStorage.getItem("tema");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"oscuro":"claro";if(t==="oscuro")document.documentElement.classList.add("dark")}catch(e){}})()`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={`${inter.variable} ${grotesk.variable} ${mono.variable} h-full antialiased`}>
+    <html lang="es" suppressHydrationWarning className={`${inter.variable} ${jakarta.variable} ${mono.variable} h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: TEMA }} />
+      </head>
       <body className="glow-bg min-h-full">{children}</body>
     </html>
   );

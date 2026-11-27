@@ -18,7 +18,7 @@ export const OBSERVACIONES: Record<CodigoObs, { label: string; color: string }> 
   numero_incorrecto: { label: "El número proporcionado es incorrecto", color: "#b48cff" },
   numero_ajeno: { label: "El número proporcionado no le corresponde al cliente", color: "#b48cff" },
   numero_no_disponible: { label: "Número no disponible (suspendido o fuera de área)", color: "#b48cff" },
-  otro: { label: "Otro (escribir lo que dijo el cliente)", color: "#c9d3ea" },
+  otro: { label: "Otro (escribir lo que dijo el cliente)", color: "#8b98b3" },
 };
 export const PREFIJO_OTRO = "Otro: ";
 

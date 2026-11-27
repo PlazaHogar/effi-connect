@@ -49,7 +49,7 @@ const ESTADOS: { id: Cat; label: string }[] = [
 const ETAPAS: { id: Etapa; label: string; color: string }[] = [
   { id: "ORDEN", label: "Órdenes", color: "#ff6ad5" }, // rosado: distinto del naranja de las novedades
   { id: "REMISION", label: "Remisiones", color: "#b48cff" },
-  { id: "GENERADA", label: "Guías generadas", color: "#c9d3ea" },
+  { id: "GENERADA", label: "Guías generadas", color: "#8b98b3" },
 ];
 const NODOS = [
   ...ETAPAS.map((e, i) => ({ id: e.id as string, label: e.label, color: e.color, padre: i ? ETAPAS[i - 1].id : undefined })),
@@ -380,7 +380,7 @@ export function EnVivo({ cuentas: TIENDAS, logo }: { cuentas: string[]; logo: st
           </button>
         ))}
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-line bg-white/[0.02] p-0.5 font-mono text-[11px]">
+          <div className="inline-flex rounded-xl border border-line bg-tint/[0.02] p-0.5 font-mono text-[11px]">
             {VENTANAS.map((v) => (
               <button key={v.min} onClick={() => elegirVentana(v.min)}
                 className={`rounded-lg px-2.5 py-1 font-semibold uppercase tracking-wider transition-colors ${!dias && ventana === v.min ? "bg-blue/25 text-text shadow-[inset_0_0_0_1px_rgb(47_123_255_/_0.6)]" : "text-muted hover:text-text"}`}>
@@ -407,7 +407,7 @@ export function EnVivo({ cuentas: TIENDAS, logo }: { cuentas: string[]; logo: st
       {error && <p className="text-xs text-amber" role="status">{error}</p>}
 
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_23rem] items-start">
-        <div ref={escenario} className={`card p-0 min-w-0 ${completa === "ventana" ? "fixed inset-0 z-[60]" : "relative"} ${grande ? "flex flex-col justify-center overflow-auto" : "overflow-hidden"}`}
+        <div ref={escenario} className={`zona-oscura card p-0 min-w-0 ${completa === "ventana" ? "fixed inset-0 z-[60]" : "relative"} ${grande ? "flex flex-col justify-center overflow-auto" : "overflow-hidden"}`}
           style={grande ? { background: "var(--bg)", borderRadius: 0 } : undefined}>
           <button onClick={pantallaCompleta} title={grande ? "Salir de pantalla completa (Esc)" : "Ver el metaverso en pantalla completa"}
             aria-label={grande ? "Salir de pantalla completa" : "Pantalla completa"}
@@ -542,10 +542,9 @@ const chip = (on: boolean) =>
 
 function Contador({ titulo, valor, color, sub }: { titulo: string; valor: number; color: string; sub: string }) {
   return (
-    <div className="card relative overflow-hidden p-4">
-      <div className="absolute inset-x-0 top-0 h-0.5" style={{ background: color, boxShadow: `0 0 12px ${color}` }} />
+    <div className="card relative overflow-hidden p-4 border-l-4" style={{ borderLeftColor: color }}>
       <div className="text-[10px] uppercase tracking-[0.2em] font-mono text-muted">{titulo}</div>
-      <div className="num text-4xl font-semibold mt-1 tabular-nums" style={{ color, textShadow: `0 0 18px ${color}` }}>{entero(valor)}</div>
+      <div className="num text-4xl font-semibold mt-1 tabular-nums">{entero(valor)}</div>
       <div className="text-[11px] font-mono text-muted mt-1">{sub}</div>
     </div>
   );
@@ -553,7 +552,7 @@ function Contador({ titulo, valor, color, sub }: { titulo: string; valor: number
 
 function Dato({ titulo, valor, color }: { titulo: string; valor: string; color: string }) {
   return (
-    <div className="rounded-xl bg-white/[0.03] px-2 py-2">
+    <div className="rounded-xl bg-tint/[0.03] px-2 py-2">
       <div className="num text-xl font-semibold" style={{ color }}>{valor}</div>
       <div className="text-[10px] text-muted">{titulo}</div>
     </div>

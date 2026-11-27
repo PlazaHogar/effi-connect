@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
 import { COLOR_SEMAFORO, type Semaforo } from "@/lib/paises";
 
+// Logo de Effi Connect con los colores de Effi ERP: cuadro azul con las iniciales.
 export function Logo({ className = "" }: { className?: string }) {
   return (
     <span
-      className={`relative inline-flex size-6 items-center justify-center rounded-full border-[3px] border-blue-2 border-t-transparent rotate-45 shadow-[0_0_18px_rgb(47_123_255/0.6)] ${className}`}
+      className={`inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-blue font-display text-[11px] font-extrabold tracking-tight text-white ring-1 ring-tint/10 ${className}`}
       aria-hidden
-    />
+    >
+      EC
+    </span>
   );
 }
 
@@ -65,7 +68,7 @@ export function TablaScroll({ children }: { children: ReactNode }) {
 
 export function Barra({ valor, color = "var(--blue)" }: { valor: number; color?: string }) {
   return (
-    <div className="h-1.5 w-20 rounded-full bg-white/5 overflow-hidden">
+    <div className="h-1.5 w-20 rounded-full bg-tint/5 overflow-hidden">
       <div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(1, valor)) * 100}%`, background: color }} />
     </div>
   );

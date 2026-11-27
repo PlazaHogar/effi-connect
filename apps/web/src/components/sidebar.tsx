@@ -9,6 +9,7 @@ import { MENU_EN_VIVO, MENU_PRINCIPAL, MENU_PRONTO, type ItemMenu } from "@/lib/
 import { esSocio, tieneModulo, type Acceso } from "@/lib/modulos";
 import { Logo } from "./ui";
 import { Salir } from "./salir";
+import { CambiarTema } from "./tema";
 
 export function Sidebar({ acceso, email, ultimoSync, sociedad, sociedades, vista, porAceptar = 0, conProveeduria = false, soloProveeduria = false }: {
   acceso: Acceso; email: string; ultimoSync: string; sociedad: string; sociedades: string[] | null; vista: string | null;
@@ -46,7 +47,7 @@ export function Sidebar({ acceso, email, ultimoSync, sociedad, sociedades, vista
         href={`${it.href}${qs}`}
         aria-current={activo ? "page" : undefined}
         className={`group flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors ${
-          activo ? "bg-blue/15 text-text shadow-[inset_2px_0_0_var(--blue-2)]" : "text-muted hover:text-text hover:bg-white/[0.04]"
+          activo ? "bg-blue text-white font-medium shadow-sm" : "text-muted hover:text-text hover:bg-tint/[0.08]"
         }`}
       >
         <span className="w-5 text-center text-base leading-none" aria-hidden>{it.emoji}</span>
@@ -111,7 +112,10 @@ export function Sidebar({ acceso, email, ultimoSync, sociedad, sociedades, vista
           <span className="pulso size-1.5 rounded-full bg-green shadow-[0_0_8px_var(--green)]" />
           Effi {ultimoSync}
         </span>
-        <Salir email={email} />
+        <div className="flex items-center gap-1.5">
+          <CambiarTema />
+          <Salir email={email} />
+        </div>
       </div>
     </>
   );
@@ -124,19 +128,22 @@ export function Sidebar({ acceso, email, ultimoSync, sociedad, sociedades, vista
           <Logo />
           <span className="font-display font-semibold tracking-tight">Effi Connect</span>
         </div>
-        <button onClick={() => setAbierto(!abierto)} className="rounded-xl border border-line p-2 text-muted hover:text-text" aria-label={abierto ? "Cerrar menú" : "Abrir menú"} aria-expanded={abierto}>
-          {abierto ? <X size={18} /> : <Menu size={18} />}
-        </button>
+        <div className="flex items-center gap-2">
+          <CambiarTema />
+          <button onClick={() => setAbierto(!abierto)} className="rounded-xl border border-line p-2 text-muted hover:text-text" aria-label={abierto ? "Cerrar menú" : "Abrir menú"} aria-expanded={abierto}>
+            {abierto ? <X size={18} /> : <Menu size={18} />}
+          </button>
+        </div>
       </div>
       {abierto && (
         <div className="lg:hidden fixed inset-0 z-40 flex">
-          <div className="w-72 max-w-[85vw] h-full flex flex-col bg-panel border-r border-line">{contenido}</div>
+          <div className="zona-marina w-72 max-w-[85vw] h-full flex flex-col border-r border-line">{contenido}</div>
           <button className="flex-1 bg-black/50" onClick={() => setAbierto(false)} aria-label="Cerrar menú" />
         </div>
       )}
 
       {/* Escritorio: menú lateral fijo */}
-      <aside className="hidden lg:flex sticky top-0 h-dvh w-60 shrink-0 flex-col border-r border-line bg-panel/60 backdrop-blur">
+      <aside className="zona-marina hidden lg:flex sticky top-0 h-dvh w-60 shrink-0 flex-col border-r border-line">
         {contenido}
       </aside>
     </>

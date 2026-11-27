@@ -17,11 +17,11 @@ export type FilaMes = { mes: string; cuenta: string; estado: string; n: number; 
 type Moneda = "COP" | "USD" | "GTQ";
 
 const ESTADOS = [
-  { id: "ENTREGADO", label: "Entregado", color: "47 210 143" },
-  { id: "DEVOLUCION", label: "Devolución", color: "255 90 106" },
-  { id: "EN_TRANSITO", label: "En tránsito", color: "47 123 255" },
+  { id: "ENTREGADO", label: "Entregado", color: "31 184 113" },
+  { id: "DEVOLUCION", label: "Devolución", color: "229 72 77" },
+  { id: "EN_TRANSITO", label: "En tránsito", color: "45 108 204" },
   { id: "EN_OFICINA", label: "Disponible en oficina", color: "180 140 255" },
-  { id: "NOVEDAD", label: "Novedad", color: "255 181 71" },
+  { id: "NOVEDAD", label: "Novedad", color: "245 165 36" },
   { id: "PENDIENTE", label: "Pendiente", color: "138 148 168" },
   { id: "INDEMNIZACION", label: "Indemnización", color: "255 140 66" },
   { id: "CANCELADA", label: "Cancelada por transportadora", color: "110 118 135" },
