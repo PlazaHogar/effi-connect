@@ -30,6 +30,7 @@ export const MENU_PRINCIPAL: ItemMenu[] = [
   { href: "/sync", label: "Estado de los datos", emoji: "🔄", estado: "vivo", soloOwner: true },
   { href: "/cargas", label: "Cargar archivos", emoji: "📤", estado: "vivo", soloOwner: true },
   { href: "/usuarios", label: "Usuarios y permisos", emoji: "👥", estado: "vivo", soloOwner: true },
+  { href: "/configuracion", label: "Configuración", emoji: "⚙️", estado: "vivo", soloOwner: true },
 ];
 
 export const MENU_EN_VIVO: ItemMenu[] = [

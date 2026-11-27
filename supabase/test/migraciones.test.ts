@@ -590,4 +590,97 @@ describe('migraciones de Supabase', () => {
       expect(r.rows[0]!.schedule).toBe('* * * * *');
     });
   });
+
+  describe('configuración desde el panel (app_config_*)', () => {
+    const dueno = '00000000-0000-0000-0000-000000000001';
+    const otro = '00000000-0000-0000-0000-000000000002';
+    const KEY = 'clave-panel-0123456789-abcdefghij';
+    const SECRETO = 'a'.repeat(64);
+    const guardar = (slug: string, key: string | null, nombre = 'Cuenta del panel') =>
+      db.query(`select public.app_config_guardar_cuenta($1, $2, 'tienda', $3, $4)`, [slug, nombre, slug.slice(-2), key]);
+    const lista = async () =>
+      (await db.query<{ d: { funciones_listas: boolean; cuentas: Record<string, unknown>[] } | null }>(`select public.app_config_lista() d`)).rows[0]!.d;
+
+    it('quien no es el dueño no ve ni cambia nada', async () => {
+      for (const quien of [otro, null]) {
+        expect(await como(quien, lista)).toBeNull();
+        await expect(como(quien, () => guardar('CFG_GT', KEY))).rejects.toThrow(/Solo el dueño/);
+        await expect(como(quien, () => db.query(`select public.app_config_guardar_secreto('T_UNO', 'guia_transporte.crear', $1)`, [SECRETO]))).rejects.toThrow(/Solo el dueño/);
+        await expect(como(quien, () => db.query(`select public.app_config_borrar_secretos('T_UNO')`))).rejects.toThrow(/Solo el dueño/);
+        await expect(como(quien, () => db.query(`select public.app_config_activar_cuenta('T_UNO', false)`))).rejects.toThrow(/Solo el dueño/);
+        await expect(como(quien, () => db.query(`select public.app_config_guardar_funciones_url('https://ejemplo.supabase.co')`))).rejects.toThrow(/Solo el dueño/);
+      }
+    });
+
+    it('anon no puede ejecutar ninguna', async () => {
+      const r = await db.query<{ n: number }>(`
+        select count(*)::int n from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+        where s.nspname = 'public' and p.proname like 'app\_config\_%' and has_function_privilege('anon', p.oid, 'execute')`);
+      expect(r.rows[0]!.n).toBe(0);
+    });
+
+    it('el dueño conecta una cuenta: key en Vault, historia encolada y la lista no trae la key', async () => {
+      await como(dueno, () => guardar('CFG_GT', KEY));
+      const r = await db.query<Record<string, unknown>>(`
+        select (select divisa from public.effi_accounts where slug = 'CFG_GT') divisa,
+               (select tz_offset_min from public.effi_accounts where slug = 'CFG_GT') tz,
+               (select count(*)::int from vault.decrypted_secrets where name = 'effi_api_key_CFG_GT' and decrypted_secret = '${KEY}') key,
+               (select string_agg(recurso, ',' order by id) from public.effi_sync_jobs where cuenta = 'CFG_GT') jobs`);
+      expect(r.rows[0]).toEqual({ divisa: 'GTQ', tz: -360, key: 1, jobs: 'guias,hist,wallet,novedades_1,novedades_2' });
+      const d = await como(dueno, lista);
+      const c = d!.cuentas.find((x) => x.slug === 'CFG_GT')!;
+      expect(c.tiene_key).toBe(true);
+      expect(JSON.stringify(d)).not.toContain(KEY);
+    });
+
+    it('editar sin key conserva la guardada y no repite la carga histórica', async () => {
+      await como(dueno, () => guardar('CFG_GT', '', 'Nombre nuevo'));
+      const r = await db.query<Record<string, unknown>>(`
+        select (select nombre from public.effi_accounts where slug = 'CFG_GT') nombre,
+               (select count(*)::int from vault.decrypted_secrets where name = 'effi_api_key_CFG_GT' and decrypted_secret = '${KEY}') key,
+               (select count(*)::int from public.effi_sync_jobs where cuenta = 'CFG_GT') jobs`);
+      expect(r.rows[0]).toEqual({ nombre: 'Nombre nuevo', key: 1, jobs: 5 });
+    });
+
+    it('valida nombre corto, país y key', async () => {
+      await expect(como(dueno, () => guardar('cfg_gt', KEY))).rejects.toThrow(/MAYÚSCULAS/);
+      await expect(como(dueno, () => db.query(`select public.app_config_guardar_cuenta('CFG_CO', 'x', 'tienda', 'GT', $1)`, [KEY]))).rejects.toThrow(/terminar en _GT/);
+      await expect(como(dueno, () => guardar('NUEVA_CO', null))).rejects.toThrow(/Pega la API key/);
+      await expect(como(dueno, () => guardar('NUEVA_CO', 'corta'))).rejects.toThrow(/incompleta/);
+      await expect(como(dueno, () => guardar('DEMO_X_CO', KEY))).rejects.toThrow(/DEMO_/);
+    });
+
+    it('guarda secretos por evento y al borrarlos no toca los de otra cuenta con nombre parecido', async () => {
+      await como(dueno, () => guardar('CFG_GT_CO', KEY));
+      await como(dueno, () => db.query(`select public.app_config_guardar_secreto('CFG_GT', 'guia_transporte.tracking', $1)`, [SECRETO]));
+      await como(dueno, () => db.query(`select public.app_config_guardar_secreto('CFG_GT_CO', 'guia_transporte.crear', $1)`, [SECRETO]));
+      await expect(como(dueno, () => db.query(`select public.app_config_guardar_secreto('CFG_GT', 'guia_transporte.crear', 'corto')`))).rejects.toThrow(/incompleto/);
+      let d = await como(dueno, lista);
+      expect(d!.cuentas.find((x) => x.slug === 'CFG_GT')!.secretos).toEqual(['guia_transporte.tracking']);
+      expect(d!.cuentas.find((x) => x.slug === 'CFG_GT_CO')!.secretos).toEqual(['guia_transporte.crear']);
+      expect(JSON.stringify(d)).not.toContain(SECRETO);
+      const b = await como(dueno, () => db.query<{ n: number }>(`select public.app_config_borrar_secretos('CFG_GT') n`));
+      expect(b.rows[0]!.n).toBe(1);
+      d = await como(dueno, lista);
+      expect(d!.cuentas.find((x) => x.slug === 'CFG_GT')!.secretos).toEqual([]);
+      expect(d!.cuentas.find((x) => x.slug === 'CFG_GT_CO')!.secretos).toEqual(['guia_transporte.crear']);
+    });
+
+    it('pausa y reactiva una cuenta', async () => {
+      await como(dueno, () => db.query(`select public.app_config_activar_cuenta('CFG_GT', false)`));
+      expect((await db.query<{ activa: boolean }>(`select activa from public.effi_accounts where slug = 'CFG_GT'`)).rows[0]!.activa).toBe(false);
+      await como(dueno, () => db.query(`select public.app_config_activar_cuenta('CFG_GT', true)`));
+      await expect(como(dueno, () => db.query(`select public.app_config_activar_cuenta('NO_EXISTE_CO', true)`))).rejects.toThrow(/desconocida/);
+    });
+
+    it('guarda la dirección de las funciones y la deja lista para los trabajos programados', async () => {
+      await db.exec(`delete from vault.secrets where name = 'effi_functions_url'`);
+      expect((await como(dueno, lista))!.funciones_listas).toBe(false);
+      await expect(como(dueno, () => db.query(`select public.app_config_guardar_funciones_url('http://inseguro.example')`))).rejects.toThrow(/inválida/);
+      await como(dueno, () => db.query(`select public.app_config_guardar_funciones_url('https://ejemplo.supabase.co/')`));
+      expect((await como(dueno, lista))!.funciones_listas).toBe(true);
+      const r = await db.query<{ u: string }>(`select public.effi_functions_url() u`);
+      expect(r.rows[0]!.u).toBe('https://ejemplo.supabase.co/functions/v1/');
+    });
+  });
 });
