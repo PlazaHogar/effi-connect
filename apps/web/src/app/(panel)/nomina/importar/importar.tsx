@@ -70,3 +70,56 @@ export function ImportarRespaldo() {
     </div>
   );
 }
+
+type Llave = { slug: string; nombre: string | null; con_llave: boolean };
+
+// La llave de Effi de nómina (usuario que consulta nóminas y crea conceptos). Se pega aquí y se guarda cifrada; no se
+// vuelve a mostrar.
+export function LlaveNomina({ cuentas }: { cuentas: Llave[] }) {
+  const router = useRouter();
+  const [slug, setSlug] = useState(cuentas[0]?.slug ?? "");
+  const [llave, setLlave] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [trabajando, setTrabajando] = useState(false);
+
+  async function guardar() {
+    setTrabajando(true); setMsg(null);
+    const { error } = await createClient().rpc("nomina_set_api_key", { p_slug: slug, p_key: llave });
+    setTrabajando(false);
+    if (error) { setMsg({ ok: false, texto: error.message }); return; }
+    setLlave(""); setMsg({ ok: true, texto: "Llave guardada y cifrada." }); router.refresh();
+  }
+  async function borrar(s: string) {
+    setTrabajando(true); setMsg(null);
+    const { error } = await createClient().rpc("nomina_borrar_api_key", { p_slug: s });
+    setTrabajando(false);
+    if (error) { setMsg({ ok: false, texto: error.message }); return; }
+    setMsg({ ok: true, texto: "Llave borrada." }); router.refresh();
+  }
+
+  if (!cuentas.length) return <p className="text-sm text-muted">Primero conecta una cuenta de Effi en Configuración.</p>;
+  return (
+    <div>
+      <ul className="space-y-1 text-sm">
+        {cuentas.map((c) => (
+          <li key={c.slug} className="flex flex-wrap items-center gap-2">
+            <span className="font-medium">{c.nombre || c.slug}</span>
+            <span className={c.con_llave ? "text-green" : "text-muted"}>{c.con_llave ? "● Llave de nómina guardada" : "○ Sin llave de nómina"}</span>
+            {c.con_llave && <button type="button" disabled={trabajando} onClick={() => borrar(c.slug)} className="text-xs text-muted underline">Borrar</button>}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 grid gap-2 sm:grid-cols-[auto_1fr_auto]">
+        {cuentas.length > 1 && (
+          <select value={slug} onChange={(e) => setSlug(e.target.value)} className="rounded-lg border border-line bg-panel px-2 py-1.5 text-sm">
+            {cuentas.map((c) => <option key={c.slug} value={c.slug}>{c.nombre || c.slug}</option>)}
+          </select>
+        )}
+        <input type="password" autoComplete="off" value={llave} onChange={(e) => setLlave(e.target.value)} placeholder="Pega aquí la API key de Effi"
+          className="rounded-lg border border-line bg-panel px-3 py-1.5 text-sm" />
+        <button type="button" disabled={trabajando || llave.trim().length < 20} onClick={guardar} className="btn-primary px-3 py-1.5 text-sm disabled:opacity-50">Guardar llave</button>
+      </div>
+      {msg && <p role="status" className={`mt-2 text-sm ${msg.ok ? "text-green" : "text-red"}`}>{msg.texto}</p>}
+    </div>
+  );
+}
