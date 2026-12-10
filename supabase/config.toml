@@ -16,6 +16,10 @@ verify_jwt = false
 [functions.pedidos]
 verify_jwt = false
 
+# nomina-effi valida ella misma que el usuario tenga el módulo Nómina.
+[functions.nomina-effi]
+verify_jwt = false
+
 [functions.effi-sync]
 verify_jwt = false
 
