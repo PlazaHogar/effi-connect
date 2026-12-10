@@ -29,6 +29,7 @@ export const MENU_PRINCIPAL: ItemMenu[] = [
   { href: "/global", label: "Global", emoji: "🌎", estado: "vivo", modulo: "global" },
   { href: "/publicidad", label: "Publicidad", emoji: "📢", estado: "vivo", modulo: "resumen", noProveeduria: true, soloSocios: true },
   { href: "/sin-liquidar", label: "Guías sin liquidar", emoji: "⏳", estado: "vivo", modulo: "dinero" },
+  { href: "/nomina", label: "Nómina", emoji: "🧾", estado: "vivo", modulo: "nomina", noProveeduria: true },
   { href: "/pedidos", label: "Pedidos", emoji: "📦", estado: "vivo", soloOwner: true },
   { href: "/conciliacion", label: "Conciliación", emoji: "🏦", estado: "vivo", soloOwner: true },
   { href: "/sync", label: "Estado de los datos", emoji: "🔄", estado: "vivo", soloOwner: true },
