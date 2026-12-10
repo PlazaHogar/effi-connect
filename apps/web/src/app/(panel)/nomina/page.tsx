@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { exigirModulo } from "@/lib/supabase/server";
 
 // 🧾 Nómina: acceso directo al módulo de nómina y a la hoja de la prima de Plaza Hogar.
@@ -24,7 +25,7 @@ const FECHAS = [
 ];
 
 export default async function NominaPage() {
-  await exigirModulo("nomina");
+  const u = await exigirModulo("nomina");
   return (
     <div className="pt-8">
       <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight">🧾 Nómina</h1>
@@ -32,7 +33,13 @@ export default async function NominaPage() {
         Acceso directo a las herramientas de nómina de Plaza Hogar. Se abren en Claude, en una pestaña nueva: entra con tu
         cuenta de Claude. Si no te abre, pide a la dueña que te la comparta.
       </p>
-      <div className="grid gap-3 sm:grid-cols-2 mt-6">
+      {u.rol === "owner" && (
+        <Link href="/nomina/importar" className="card mt-6 block p-4 text-sm hover:-translate-y-0.5 transition-transform">
+          <b>📥 Traer la nómina anterior</b>
+          <span className="text-muted"> · sube el respaldo del módulo anterior para que el panel arranque con toda la historia.</span>
+        </Link>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2 mt-3">
         {ENLACES.map((e) => (
           <a key={e.href} href={e.href} target="_blank" rel="noopener noreferrer"
             className="card card-glow block p-5 transition-transform hover:-translate-y-0.5">
