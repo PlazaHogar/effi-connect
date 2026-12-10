@@ -26,8 +26,11 @@ export const ROLES: Record<"socio" | "empleado" | "proveedor", { nombre: string;
 export type ModoFide = "oculto" | "junto" | "solo";
 export type Acceso = { rol: Rol; activo: boolean; modulos: string[]; fide?: ModoFide };
 
+// Nómina trae salarios y datos de los trabajadores: solo el dueño y los empleados con el módulo marcado (los socios
+// no la ven por ser socios). La base de datos aplica la misma regla (app_puede_nomina).
 export const tieneModulo = (u: Acceso, m: ModuloId) =>
-  u.activo && (m === "fidelizacion" ? (u.fide ?? "oculto") !== "oculto" : u.fide !== "solo") && (u.rol === "owner" || u.rol === "socio" || ((u.rol === "empleado" || u.rol === "proveedor") && u.modulos.includes(m)));
+  m === "nomina" ? u.activo && u.fide !== "solo" && (u.rol === "owner" || (u.rol === "empleado" && u.modulos.includes(m))) :
+  u.activo &&(m === "fidelizacion" ? (u.fide ?? "oculto") !== "oculto" : u.fide !== "solo") && (u.rol === "owner" || u.rol === "socio" || ((u.rol === "empleado" || u.rol === "proveedor") && u.modulos.includes(m)));
 
 // Dueño y socios: pantallas que no se le dan a empleados ni proveedores (p. ej. 📢 Publicidad).
 export const esSocio = (u: Acceso) => u.activo && u.fide !== "solo" && (u.rol === "owner" || u.rol === "socio");
