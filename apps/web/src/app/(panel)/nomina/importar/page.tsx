@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient, exigirModulo } from "@/lib/supabase/server";
 import { fechaHora } from "@/lib/formato";
-import { ImportarRespaldo, LlaveNomina } from "./importar";
+import { ImportarRespaldo, LlaveIa, LlaveNomina } from "./importar";
 
 type Resumen = { coleccion: string; documentos: number; ultimo: string };
 
@@ -10,7 +10,9 @@ export default async function ImportarNominaPage() {
   const u = await exigirModulo("nomina");
   if (u.rol !== "owner") redirect("/nomina");
   const supabase = await createClient();
-  const [{ data }, { data: llaves }] = await Promise.all([supabase.rpc("nomina_legado_resumen"), supabase.rpc("nomina_llaves")]);
+  const [{ data }, { data: llaves }, { data: ia }] = await Promise.all([
+    supabase.rpc("nomina_legado_resumen"), supabase.rpc("nomina_llaves"), supabase.rpc("nomina_ia_activa"),
+  ]);
   const filas = (data ?? []) as Resumen[];
 
   return (
@@ -29,6 +31,14 @@ export default async function ImportarNominaPage() {
           lote de cada quincena en Effi. Se guarda cifrada y no se vuelve a mostrar.
         </p>
         <div className="mt-3"><LlaveNomina cuentas={(llaves ?? []) as { slug: string; nombre: string | null; con_llave: boolean }[]} /></div>
+      </div>
+      <div className="card mt-3 p-5">
+        <h2 className="font-display text-base font-semibold">🤖 Lectura automática de novedades</h2>
+        <p className="mt-1 text-sm text-muted">
+          Para que el módulo lea solo las novedades en Word, imágenes o pantallazos (además de Excel), igual que en Claude.
+          Usa una API key de Anthropic (console.anthropic.com). Se guarda cifrada y no se vuelve a mostrar.
+        </p>
+        <div className="mt-3"><LlaveIa activa={ia === true} /></div>
       </div>
       <h2 className="mt-8 font-display text-lg font-semibold">Traer la nómina anterior</h2>
       <div className="mt-2"><ImportarRespaldo /></div>

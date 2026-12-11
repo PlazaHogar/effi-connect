@@ -123,3 +123,37 @@ export function LlaveNomina({ cuentas }: { cuentas: Llave[] }) {
     </div>
   );
 }
+
+// Lectura automática de novedades (Word, imágenes, pantallazos) con Claude: la llave de Anthropic se pega aquí y se
+// guarda cifrada.
+export function LlaveIa({ activa }: { activa: boolean }) {
+  const router = useRouter();
+  const [llave, setLlave] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [trabajando, setTrabajando] = useState(false);
+
+  async function correr(fn: "nomina_set_ia_key" | "nomina_borrar_ia_key") {
+    setTrabajando(true); setMsg(null);
+    const { error } = fn === "nomina_set_ia_key" ? await createClient().rpc(fn, { p_key: llave }) : await createClient().rpc(fn);
+    setTrabajando(false);
+    if (error) { setMsg({ ok: false, texto: error.message }); return; }
+    setLlave(""); setMsg({ ok: true, texto: fn === "nomina_set_ia_key" ? "Lectura automática activada." : "Llave borrada." }); router.refresh();
+  }
+
+  return (
+    <div>
+      <p className={`text-sm ${activa ? "text-green" : "text-muted"}`}>
+        {activa ? "● Activa: el módulo lee Word, imágenes y pantallazos de novedades." : "○ Sin activar: por ahora solo se leen las novedades en Excel."}
+        {activa && <button type="button" disabled={trabajando} onClick={() => correr("nomina_borrar_ia_key")} className="ml-2 text-xs text-muted underline">Borrar llave</button>}
+      </p>
+      <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto]">
+        <input type="password" autoComplete="off" value={llave} onChange={(e) => setLlave(e.target.value)} placeholder="Pega aquí la API key de Anthropic (empieza por sk-ant-)"
+          className="rounded-lg border border-line bg-panel px-3 py-1.5 text-sm" />
+        <button type="button" disabled={trabajando || !llave.trim().startsWith("sk-ant-")} onClick={() => correr("nomina_set_ia_key")} className="btn-primary px-3 py-1.5 text-sm disabled:opacity-50">
+          {activa ? "Cambiar llave" : "Activar"}
+        </button>
+      </div>
+      {msg && <p role="status" className={`mt-2 text-sm ${msg.ok ? "text-green" : "text-red"}`}>{msg.texto}</p>}
+    </div>
+  );
+}
