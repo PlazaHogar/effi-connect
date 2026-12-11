@@ -58,3 +58,6 @@ verify_jwt = false
 
 [functions.compras-effi]
 verify_jwt = false
+
+[functions.ventas-effi]
+verify_jwt = false
