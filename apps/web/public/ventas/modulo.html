@@ -274,12 +274,46 @@ function tabProductos(){
   return '<div class="card"><h2>Top 25 referencias</h2><p class="muted" style="margin:-4px 0 8px;font-size:13px">Por venta sin IVA en el rango y filtros elegidos (facturas + remisiones).</p><div class="tw"><table><thead><tr><th>#</th><th>Producto</th><th class="n">Unidades</th><th class="n">Venta sin IVA</th><th style="width:30%"></th></tr></thead><tbody>'+
     (l.length?l.map(function(x,i){return '<tr><td class="muted">'+(i+1)+'</td><td>'+esc(x.nombre)+'</td><td class="n">'+num(x.uds)+'</td><td class="n"><b>'+cop(x.sub)+'</b></td><td><div class="bar"><span style="width:'+Math.max(1,Math.round(x.sub/mx*100))+'%"></span></div></td></tr>';}).join("")+'<tr class="tot"><td></td><td>Total top 25</td><td></td><td class="n">'+cop(t)+'</td><td></td></tr>':'<tr><td colspan="5" class="muted">Sin ventas en este rango.</td></tr>')+'</tbody></table></div></div>';
 }
+function cargarCot(){
+  if(D.cotCargando)return;D.cotCargando=true;D.cotErr=null;
+  var f={desde:D.desde,hasta:D.hasta+" 23:59:59",sucursal:S.sede,vendedor:S.ases,vigente:"1"},hoy=D.hoyS,lista=[],pag=1,MAXP=40;
+  var b=B();
+  function limpio(x){var o={};Object.keys(x).forEach(function(k){if(x[k]!==""&&x[k]!=null)o[k]=x[k];});return o;}
+  function sig(){return b.effi({accion:"consultar",recurso:"cotizacion",por_pagina:100,pagina:pag,filtros:limpio(f)}).then(function(r){lista=lista.concat(r.data||[]);var tp=Number(r.paginacion&&r.paginacion.total_paginas)||1;D.cotTotal=Number(r.paginacion&&r.paginacion.total)||lista.length;if(pag<tp&&pag<MAXP){pag++;return sig();}});}
+  var hoyF=limpio({desde:hoy,hasta:hoy+" 23:59:59",sucursal:S.sede,vendedor:S.ases,vigente:"1"});
+  Promise.all([sig(),b.effi({accion:"consultar",recurso:"cotizacion",por_pagina:100,filtros:hoyF})]).then(function(r){
+    D.cot=lista;D.cotHoy=r[1].data||[];D.cotHoyTotal=Number(r[1].paginacion&&r[1].paginacion.total)||D.cotHoy.length;D.cotCargando=false;if(S.tab==="cotizaciones")pintar();
+  }).catch(function(e){D.cotCargando=false;D.cotErr=(e&&e.message)||"No se pudieron traer las cotizaciones.";if(S.tab==="cotizaciones")pintar();});
+}
+function convertida(c){return !!(c.id_factura_v||c.id_remision_v||c.id_orden_v);}
 function tabCotizaciones(T){
-  var o=D.origen,ks=Object.keys(o).sort(function(a,b){return o[b].venta-o[a].venta;}),c=o["2"]||{venta:0,docs:0};
-  var h='<div class="grid">'+kpi("Ventas que vienen de cotización",cop(c.venta),pct(T.venta?c.venta/T.venta*100:0)+" de la venta")+kpi("Documentos desde cotización",num(c.docs),pct(T.docs?c.docs/T.docs*100:0)+" de las facturas y remisiones")+'</div>';
-  h+='<div class="card"><h2>Venta por origen del documento</h2><div class="tw"><table><thead><tr><th>Origen</th><th class="n">Documentos</th><th class="n">Venta neta</th><th class="n">% de la venta</th></tr></thead><tbody>'+
-    ks.map(function(k){var x=o[k];return '<tr><td>'+esc(x.nombre)+'</td><td class="n">'+num(x.docs)+'</td><td class="n">'+cop(x.venta)+'</td><td class="n">'+pct(T.venta?x.venta/T.venta*100:0)+'</td></tr>';}).join("")+'</tbody></table></div>'+
-    '<p class="muted" style="font-size:13px">Las cotizaciones que todavía no se han vuelto venta no se ven aquí: el usuario de Effi conectado no tiene permiso de consulta sobre Cotizaciones. Si se le da ese permiso en Effi, se agregan.</p></div>';
+  var o=D.origen,ks=Object.keys(o).sort(function(a,b){return o[b].venta-o[a].venta;}),c=o["2"]||{venta:0,docs:0},h="";
+  if(!D.cot&&!D.cotErr){cargarCot();h+='<div class="cargando">Trayendo las cotizaciones de Effi…</div>';}
+  else if(D.cotErr)h+='<div class="aviso err">'+esc(D.cotErr)+'</div>';
+  else{
+    var L=D.cot,tot=0,conv=0,convV=0,pend=0,pendV=0,porSede={},porAses={},porEst={};
+    L.forEach(function(x){var v=Number(x.total)||0,cv=convertida(x);tot+=v;if(cv){conv++;convV+=v;}else{pend++;pendV+=v;}
+      var s=String(x.sucursal),a=String(x.vendedor||"");if(x.nombre_vendedor)nombresAses[a]=x.nombre_vendedor;
+      [[porSede,s],[porAses,a]].forEach(function(g){var m=g[0],k=g[1];m[k]=m[k]||{n:0,v:0,c:0,cv:0};m[k].n++;m[k].v+=v;if(cv){m[k].c++;m[k].cv+=v;}});
+      var e=x.estado_cotizacion||("Estado "+x.est_cotizacion);porEst[e]=porEst[e]||{n:0,v:0};porEst[e].n++;porEst[e].v+=v;});
+    var hv=D.cotHoy.reduce(function(s2,x){return s2+(Number(x.total)||0);},0);
+    h+='<div class="grid">'+kpi("Cotizaciones del rango",num(L.length),"Valor "+cop(tot))+
+      kpi("Convertidas en venta",pct(L.length?conv/L.length*100:null),num(conv)+" cotizaciones · "+cop(convV)+" ("+pct(tot?convV/tot*100:null)+" del valor)")+
+      kpi("Pendientes de venta",num(pend),"Valor "+cop(pendV))+
+      kpi("Cotizaciones de hoy",num(D.cotHoyTotal),"Valor "+cop(hv))+'</div>';
+    if(D.cotTotal>L.length)h+='<div class="aviso">El rango tiene '+num(D.cotTotal)+' cotizaciones; aquí se cuentan las '+num(L.length)+' más recientes. Para ver todo, elige un rango más corto.</div>';
+    function tablaG(titulo,m,nombre){var kk=Object.keys(m).sort(function(a,b){return m[b].v-m[a].v;});
+      return '<div class="card"><h2>'+titulo+'</h2><div class="tw"><table><thead><tr><th></th><th class="n">Cotizaciones</th><th class="n">Valor cotizado</th><th class="n">Convertidas</th><th class="n">Valor convertido</th><th class="n">Conversión</th></tr></thead><tbody>'+
+      (kk.length?kk.map(function(k){var x=m[k];return '<tr><td><b>'+esc(nombre(k))+'</b></td><td class="n">'+num(x.n)+'</td><td class="n">'+cop(x.v)+'</td><td class="n">'+num(x.c)+'</td><td class="n">'+cop(x.cv)+'</td><td class="n">'+sem(x.n?x.c/x.n*100:null).replace(/sem (v|a|r)/,"sem "+(x.n&&x.c/x.n>=0.5?"v":x.n&&x.c/x.n>=0.3?"a":"r"))+'</td></tr>';}).join(""):'<tr><td colspan="6" class="muted">Sin cotizaciones.</td></tr>')+'</tbody></table></div></div>';}
+    h+=tablaG("Cotizaciones por sede",porSede,function(k){var s2=SEDES.filter(function(x){return x[0]===k;})[0];return s2?s2[1]:"Sede "+k;});
+    h+=tablaG("Cotizaciones por asesora",porAses,nombreAses);
+    h+='<div class="card"><h2>Estado de las cotizaciones</h2><div class="tw"><table><thead><tr><th>Estado</th><th class="n">Cotizaciones</th><th class="n">Valor</th></tr></thead><tbody>'+Object.keys(porEst).sort(function(a,b){return porEst[b].v-porEst[a].v;}).map(function(e){return '<tr><td>'+esc(e)+'</td><td class="n">'+num(porEst[e].n)+'</td><td class="n">'+cop(porEst[e].v)+'</td></tr>';}).join("")+'</tbody></table></div></div>';
+    var top=L.filter(function(x){return !convertida(x);}).sort(function(a,b){return (Number(b.total)||0)-(Number(a.total)||0);}).slice(0,20);
+    h+='<div class="card"><h2>Cotizaciones pendientes más grandes</h2><p class="muted" style="margin:-4px 0 8px;font-size:13px">Para hacerles seguimiento: todavía no se han vuelto factura, remisión ni orden de venta.</p><div class="tw"><table><thead><tr><th>Cotización</th><th>Fecha</th><th>Cliente</th><th>Asesora</th><th>Sede</th><th class="n">Valor</th></tr></thead><tbody>'+
+      (top.length?top.map(function(x){return '<tr><td>'+esc(x.id_transaccion||x.id)+'</td><td>'+esc(String(x.fecha_trans||"").slice(0,10))+'</td><td>'+esc(x.nombre_cliente||"")+'</td><td>'+esc(nombreAses(String(x.vendedor||"")))+'</td><td>'+esc(x.nombre_sucursal||"")+'</td><td class="n"><b>'+cop(x.total)+'</b></td></tr>';}).join(""):'<tr><td colspan="6" class="muted">No hay cotizaciones pendientes.</td></tr>')+'</tbody></table></div></div>';
+  }
+  h+='<div class="card"><h2>Venta según el origen del documento</h2><p class="muted" style="margin:-4px 0 8px;font-size:13px">Facturas y remisiones del rango: '+cop(c.venta)+' ('+pct(T.venta?c.venta/T.venta*100:0)+' de la venta) vienen de una cotización.</p><div class="tw"><table><thead><tr><th>Origen</th><th class="n">Documentos</th><th class="n">Venta neta</th><th class="n">% de la venta</th></tr></thead><tbody>'+
+    ks.map(function(k){var x=o[k];return '<tr><td>'+esc(x.nombre)+'</td><td class="n">'+num(x.docs)+'</td><td class="n">'+cop(x.venta)+'</td><td class="n">'+pct(T.venta?x.venta/T.venta*100:0)+'</td></tr>';}).join("")+'</tbody></table></div></div>';
   return h;
 }
 /* gráficas */
@@ -314,7 +348,7 @@ function como(){
   '<li><b>Presupuesto del rango:</b> el de cada mes (o el anual ÷ 12 si el mes está vacío), proporcional a los días del mes dentro del rango.</li>'+
   '<li><b>Cumplimiento:</b> venta ÷ presupuesto. Verde desde 100 %, amarillo de 80 % a 99 %, rojo menos de 80 %.</li>'+
   '<li><b>Proyección de cierre:</b> vendido en el mes ÷ días transcurridos × días del mes. <b>Venta diaria necesaria:</b> lo que falta ÷ días que quedan contando hoy.</li>'+
-  '<li><b>Ventas desde cotización:</b> facturas y remisiones cuyo origen en Effi es una cotización.</li></ul>'+
+  '<li><b>Ventas desde cotización:</b> facturas y remisiones cuyo origen en Effi es una cotización.</li><li><b>Conversión de cotizaciones:</b> cotizaciones vigentes del rango que ya tienen factura, remisión u orden de venta ÷ cotizaciones del rango.</li></ul>'+
   '<p class="muted" style="font-size:13px">Actualizado '+esc(D.cuando.toLocaleString("es-CO"))+'. Para PDF: imprime desde el navegador.</p></details>';
 }
 function enlazar(){
