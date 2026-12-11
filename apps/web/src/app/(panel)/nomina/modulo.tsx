@@ -11,6 +11,7 @@ declare global {
       userId: string;
       rpc: (fn: string, args: Record<string, unknown>) => Promise<unknown>;
       effi: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
+      leer: (body: Record<string, unknown>) => Promise<unknown>;
     };
   }
 }
@@ -41,6 +42,16 @@ export function ModuloNomina({ userId }: { userId: string }) {
         }
         if (!data || data.ok === false) throw { code: "tool_error", message: data?.mensaje ?? "Effi no respondió." } satisfies ErrorPuente;
         return data;
+      },
+      async leer(body) {
+        const { data, error } = await supabase.functions.invoke("nomina-leer", { body });
+        if (error) {
+          let message = error.message;
+          try { const j = await (error as { context?: Response }).context?.json(); if (j?.mensaje) message = j.mensaje; } catch {}
+          throw { code: "tool_error", message } satisfies ErrorPuente;
+        }
+        if (!data || data.ok === false) throw { code: "tool_error", message: data?.mensaje ?? "No se pudo leer el archivo." } satisfies ErrorPuente;
+        return data.json;
       },
     };
     setListo(true);
