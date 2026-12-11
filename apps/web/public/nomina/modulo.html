@@ -52,11 +52,22 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     },
   };
+  // Lectura de novedades con Claude (Word, imágenes, pantallazos): la hace la función nomina-leer del panel.
+  const aBase64 = (f) => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => mal(r.error); r.readAsDataURL(f); });
+  const sample = {
+    async json(prompt, opciones) {
+      const imgs = (opciones && opciones.images) || [];
+      if (imgs.some((f) => f.size > 5 * 1024 * 1024)) throw { code: 'tool_error', message: 'Una imagen pesa más de 5 MB: envíala más pequeña (un pantallazo funciona bien).' };
+      const imagenes = [];
+      for (const f of imgs) imagenes.push({ media_type: f.type === 'image/jpg' ? 'image/jpeg' : f.type, data: await aBase64(f) });
+      return B().leer({ prompt, imagenes });
+    },
+  };
   const mcp = { async callTool(_server, _tool, input) { return { payload: await B().effi(Object.assign({ accion: 'consultar' }, input)) }; } };
   window.claude = {
     use: async (nombre) => {
       if (!B()) return null;
-      return nombre === 'db' ? db : nombre === 'user' ? user : nombre === 'downloads' ? downloads : nombre === 'mcp' ? mcp : null;
+      return nombre === 'db' ? db : nombre === 'user' ? user : nombre === 'downloads' ? downloads : nombre === 'mcp' ? mcp : nombre === 'sample' ? sample : null;
     },
   };
 })();
