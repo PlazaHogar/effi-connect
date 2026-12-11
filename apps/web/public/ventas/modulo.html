@@ -189,7 +189,7 @@ function pintarFiltros(){
   document.getElementById("rapidos").innerHTML=RAPIDOS.map(function(r){return '<button class="chip'+(S.rapido===r[0]?" on":"")+'" data-r="'+r[0]+'">'+esc(r[1])+'</button>';}).join("");
   document.querySelectorAll("[data-r]").forEach(function(b){b.onclick=function(){aplicarRapido(b.getAttribute("data-r"));cargar();};});
   document.getElementById("fDesde").value=S.desde;document.getElementById("fHasta").value=S.hasta;document.getElementById("fSede").value=S.sede;
-  var sa=document.getElementById("fAses"),ks=Object.keys(nombresAses).sort(function(a,b){return String(nombresAses[a]).localeCompare(String(nombresAses[b]));});
+  var sa=document.getElementById("fAses"),ks=Object.keys(nombresAses).filter(function(k){return !sinAses(k);}).sort(function(a,b){return String(nombresAses[a]).localeCompare(String(nombresAses[b]));});
   sa.innerHTML='<option value="">Todas las asesoras</option>'+ks.map(function(k){return '<option value="'+esc(k)+'"'+(S.ases===k?" selected":"")+'>'+esc(nombreAses(k))+'</option>';}).join("");
   document.getElementById("bAct").disabled=cargando;document.getElementById("bAct").textContent=cargando?"Cargando…":"Actualizar";
   var sedeN=S.sede?SEDES.filter(function(s){return s[0]===S.sede;})[0][1]:"todas las sedes";
@@ -197,7 +197,8 @@ function pintarFiltros(){
   document.getElementById("tabs").innerHTML=TABS.map(function(t){return '<button class="tab'+(S.tab===t[0]?" on":"")+'" data-t="'+t[0]+'">'+t[1]+'</button>';}).join("");
   document.querySelectorAll("[data-t]").forEach(function(b){b.onclick=function(){S.tab=b.getAttribute("data-t");pintarFiltros();pintar();};});
 }
-function nombreAses(k){if(!k||k==="0"||k==="")return "Sin asesora";return nombresAses[k]||("Asesora "+k);}
+function sinAses(k){return !k||k==="0"||k==="null";}
+function nombreAses(k){if(sinAses(k))return "Sin asesora";return nombresAses[k]||("Asesora "+k);}
 document.getElementById("fDesde").onchange=function(e){if(e.target.value){S.desde=e.target.value;S.rapido="";if(S.hasta<S.desde)S.hasta=S.desde;cargar();}};
 document.getElementById("fHasta").onchange=function(e){if(e.target.value){S.hasta=e.target.value;S.rapido="";if(S.desde>S.hasta)S.desde=S.hasta;cargar();}};
 document.getElementById("fSede").onchange=function(e){S.sede=e.target.value;cargar();};
@@ -261,7 +262,7 @@ function tabAsesoras(T){
   var h='<div class="card"><h2>Venta por asesora</h2><p class="muted" style="margin:-4px 0 8px;font-size:13px">Toca una asesora para filtrar todo el tablero por ella; tócala otra vez para quitar el filtro.</p><div class="tw"><table><thead><tr><th>Asesora</th><th class="n">Facturas</th><th class="n">Remisiones</th><th class="n">Venta neta</th><th class="n">% venta</th><th class="n">Docs</th><th class="n">Ticket</th><th class="n">Meta del rango</th><th class="n">Cumplimiento</th><th class="n">vs. año anterior</th></tr></thead><tbody>';
   if(!ks.length)h+='<tr><td colspan="10" class="muted">Sin ventas en este rango.</td></tr>';
   ks.forEach(function(k){var x=D.vend[k],m=presuRango(D.desde,D.hasta,"ases",[k]),a=(D.vendAnt[k]||{venta:0}).venta;
-    h+='<tr class="click'+(S.ases===k?" sel":"")+'" data-a="'+esc(k)+'"><td><b>'+esc(nombreAses(k))+'</b></td><td class="n">'+cop(x.fv)+'</td><td class="n">'+cop(x.rv)+'</td><td class="n"><b>'+cop(x.venta)+'</b></td><td class="n">'+pct(T.venta?x.venta/T.venta*100:0)+'</td><td class="n">'+num(x.docs)+'</td><td class="n">'+cop(x.docs?x.venta/x.docs:0)+'</td><td class="n">'+(m?cop(m):"—")+'</td><td class="n">'+sem(m?x.venta/m*100:null)+'</td><td class="n">'+(a?'<span class="'+(x.venta>=a?"up":"down")+'">'+pct((x.venta-a)/a*100)+'</span>':"—")+'</td></tr>';});
+    h+='<tr'+(sinAses(k)?'':' class="click'+(S.ases===k?" sel":"")+'" data-a="'+esc(k)+'"')+'><td><b>'+esc(nombreAses(k))+'</b></td><td class="n">'+cop(x.fv)+'</td><td class="n">'+cop(x.rv)+'</td><td class="n"><b>'+cop(x.venta)+'</b></td><td class="n">'+pct(T.venta?x.venta/T.venta*100:0)+'</td><td class="n">'+num(x.docs)+'</td><td class="n">'+cop(x.docs?x.venta/x.docs:0)+'</td><td class="n">'+(m?cop(m):"—")+'</td><td class="n">'+sem(m?x.venta/m*100:null)+'</td><td class="n">'+(a?'<span class="'+(x.venta>=a?"up":"down")+'">'+pct((x.venta-a)/a*100)+'</span>':"—")+'</td></tr>';});
   h+='</tbody></table></div></div>';
   var kp=Object.keys(D.pmesv).sort(function(a,b){return D.pmesv[b].venta-D.pmesv[a].venta;});
   h+='<div class="card"><h2>Proyección del mes por asesora</h2><div class="tw"><table><thead><tr><th>Asesora</th><th class="n">Vendido</th><th class="n">Meta del mes</th><th class="n">Avance</th><th class="n">Proyección</th><th class="n">Cumplimiento proyectado</th><th class="n">Venta diaria necesaria</th></tr></thead><tbody>'+
@@ -332,7 +333,7 @@ function tabPresupuestos(){
       pres.datos=JSON.parse(JSON.stringify(r[0]));pres.vend=r[1];Object.keys(r[1]).forEach(function(k){nombresAses[k]=r[1][k].nombre;});if(S.tab==="presupuestos")tabPresupuestos();});
     return;}
   if(!pres.datos)return;
-  var P=pres.datos,ases=Object.keys(pres.vend||{}).filter(function(k){return k&&k!=="0";});Object.keys(P.asesoras).forEach(function(k){if(ases.indexOf(k)<0)ases.push(k);});
+  var P=pres.datos,ases=Object.keys(pres.vend||{}).filter(function(k){return !sinAses(k);});Object.keys(P.asesoras).forEach(function(k){if(ases.indexOf(k)<0)ases.push(k);});
   ases.sort(function(a,b){return String(nombreAses(a)).localeCompare(String(nombreAses(b)));});
   function fila(tipo,k,nombre){var f=(tipo==="s"?P.sedes:P.asesoras)[k]||{},tot=0;
     var tds="";for(var m=1;m<=12;m++){var key="m"+String(m).padStart(2,"0"),v=f[key]!=null&&f[key]!==""?Number(f[key]):"";tot+=v===""?(Number(f.anual)||0)/12:v;
