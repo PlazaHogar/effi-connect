@@ -55,3 +55,6 @@ verify_jwt = false
 [functions.trm-diaria]
 verify_jwt = false
 
+
+[functions.compras-effi]
+verify_jwt = false
