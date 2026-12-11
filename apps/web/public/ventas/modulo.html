@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ventas</title>
+<style>
+:root{
+  --bg:#f7f6f6;--card:#fff;--ink:#1d1416;--muted:#6b5f62;--line:#e6dfe0;--soft:#f1eced;
+  --red:#c8102e;--red-2:#8b0d16;--red-soft:#fbe7ea;--green:#1e7a4c;--green-soft:#e2f2e9;--amber:#a76a0c;--amber-soft:#fbf0dc;
+  --fv:#c8102e;--rv:#f0717f;--y1:#c8102e;--y2:#9d8f92;--y3:#d9cfd1;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#141012;--card:#1d181a;--ink:#f1eaec;--muted:#a8999d;--line:#342b2e;--soft:#262023;
+  --red:#e23a4e;--red-2:#f0717f;--red-soft:#3a1d22;--green:#5fbf8b;--green-soft:#1c3328;--amber:#e2a44e;--amber-soft:#3a2d18;
+  --fv:#e23a4e;--rv:#f5a0aa;--y1:#e23a4e;--y2:#8a7b7f;--y3:#4a3f42;color-scheme:dark;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 60px}
+h1{margin:0;font-size:26px;letter-spacing:-.01em}
+h2{margin:0 0 10px;font-size:17px}
+.muted{color:var(--muted)}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--green);border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin-left:8px;vertical-align:middle}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block}
+.frase{margin:8px 0 0;font-size:15px}
+.filtros{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);margin-top:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer;color:var(--ink)}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff}
+label.f{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:2px}
+input,select,button{font:inherit;color:inherit}
+input[type=date],select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.viendo{font-size:13px;color:var(--muted);margin-top:6px}
+.tabs{display:flex;gap:4px;margin:14px 0 4px;overflow-x:auto}
+.tab{border:none;background:none;padding:8px 14px;border-radius:999px;cursor:pointer;font-weight:600;color:var(--muted);white-space:nowrap}
+.tab.on{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi .t{font-size:13px;color:var(--muted)}
+.kpi .v{font-size:26px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0}
+.kpi .s{font-size:13px;color:var(--muted)}
+.up{color:var(--green);font-weight:700}.down{color:var(--red);font-weight:700}
+.sem{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.sem.v{background:var(--green-soft);color:var(--green)}.sem.a{background:var(--amber-soft);color:var(--amber)}.sem.r{background:var(--red-soft);color:var(--red)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1.5px solid var(--ink);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:800;border-top:1.5px solid var(--ink)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
+tr.sel td{background:var(--red-soft)}
+.bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;min-width:60px}
+.bar span{display:block;height:8px;background:var(--red)}
+.ley{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:4px 0 8px;flex-wrap:wrap}
+.ley i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.aviso{padding:10px 12px;border-radius:10px;background:var(--amber-soft);border-left:4px solid var(--amber);margin:10px 0;font-size:14px}
+.err{background:var(--red-soft);border-left-color:var(--red)}
+.cargando{padding:30px;text-align:center;color:var(--muted)}
+.presu input{width:100%;min-width:92px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);text-align:right;font-variant-numeric:tabular-nums}
+.como li{margin:4px 0}
+svg text{fill:var(--muted);font-size:11px}
+@media print{.filtros,.tabs,.noprint{display:none!important}.panel{display:block!important;break-after:page}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Ventas <span class="live"><i></i>En vivo desde Effi</span></h1>
+  <p class="frase" id="frase"><span class="muted">Cargando…</span></p>
+  <div class="filtros">
+    <div class="row" id="rapidos"></div>
+    <div class="row" style="margin-top:8px">
+      <label class="f">Desde<input type="date" id="fDesde"></label>
+      <label class="f">Hasta<input type="date" id="fHasta"></label>
+      <label class="f">Sede<select id="fSede"><option value="">Todas las sedes</option><option value="1">Distribuidora</option><option value="2">Minorista</option><option value="4">Bolivariana</option></select></label>
+      <label class="f">Asesora<select id="fAses"><option value="">Todas las asesoras</option></select></label>
+      <button class="btn" id="bLimpiar" style="align-self:flex-end">Quitar filtros</button>
+      <button class="btn pri" id="bAct" style="align-self:flex-end">Actualizar</button>
+    </div>
+    <div class="viendo" id="viendo"></div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div id="msg"></div>
+  <div id="contenido"><div class="cargando">Trayendo las ventas de Effi…</div></div>
+</div>
+<script>
+(function(){
+"use strict";
+var SEDES=[["1","Distribuidora"],["2","Minorista"],["4","Bolivariana"]];
+var TABS=[["resumen","Resumen"],["sedes","Sedes"],["asesoras","Asesoras"],["productos","Productos"],["cotizaciones","Cotizaciones"],["presupuestos","Presupuestos"]];
+function B(){try{return window.parent&&window.parent.__ventasBridge;}catch(e){return null;}}
+function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+var fmt=new Intl.NumberFormat("es-CO",{style:"currency",currency:"COP",maximumFractionDigits:0});
+function cop(n){return fmt.format(Math.round(Number(n)||0));}
+function num(n){return Math.round(Number(n)||0).toLocaleString("es-CO");}
+function pct(n,d){return n==null||!isFinite(n)?"—":(Math.round(n*10)/10).toLocaleString("es-CO")+(d===false?"":" %");}
+function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function pd(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2]);}
+function addD(s,n){var d=pd(s);d.setDate(d.getDate()+n);return ymd(d);}
+function diasMes(y,m){return new Date(y,m,0).getDate();}
+function hoyS(){return ymd(new Date());}
+function haceUnAno(s){var p=s.split("-"),y=+p[0]-1,m=+p[1],d=+p[2];if(m===2&&d===29)d=28;return y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0");}
+function fechaL(s){return pd(s).toLocaleDateString("es-CO",{day:"numeric",month:"short",year:"numeric"});}
+var MESES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+
+var S={desde:null,hasta:null,sede:"",ases:"",tab:"resumen",rapido:"mes",dia:hoyS(),anioPresu:new Date().getFullYear()};
+var D=null,presu={},nombresAses={},cargando=false,seq=0;
+
+/* ---------- Effi ---------- */
+function effi(recurso,dim,filtros,limite){
+  var b=B();if(!b)return Promise.reject(new Error("Abre el tablero de ventas desde el panel."));
+  var f={};Object.keys(filtros||{}).forEach(function(k){if(filtros[k]!==""&&filtros[k]!=null)f[k]=filtros[k];});
+  return b.effi({accion:"consultar",recurso:recurso,agrupar_por:dim,limite:limite||1000,filtros:f}).then(function(r){return r.data||[];});
+}
+// Factura + remisión agrupadas por la misma dimensión: {clave:{nombre,fv,rv,sub,costo,docs,uds}}
+function ambos(dim,f,limite){
+  return Promise.all([effi("factura_v",dim,f,limite),effi("remision_v",dim,f,limite)]).then(function(r){
+    var m={};r.forEach(function(l,i){l.forEach(function(x){var k=String(x.clave),o=m[k]=m[k]||{clave:k,nombre:x.nombre||k,fv:0,rv:0,sub:0,costo:0,docs:0,uds:0};
+      var v=dim==="articulo"?Number(x.total)||0:Number(x.total_neto)||0;if(i===0)o.fv+=v;else o.rv+=v;
+      o.sub+=Number(dim==="articulo"?x.total:x.subtotal)||0;o.costo+=Number(x.costo)||0;o.docs+=Number(x.cantidad)||0;o.uds+=Number(x.unidades)||0;if(x.nombre)o.nombre=x.nombre;});});
+    Object.keys(m).forEach(function(k){m[k].venta=m[k].fv+m[k].rv;});return m;});
+}
+function suma(m){var t={fv:0,rv:0,venta:0,sub:0,costo:0,docs:0};Object.keys(m||{}).forEach(function(k){var x=m[k];t.fv+=x.fv;t.rv+=x.rv;t.venta+=x.venta;t.sub+=x.sub;t.costo+=x.costo;t.docs+=x.docs;});return t;}
+function rango(d,h,extra){var f={desde:d,hasta:h+" 23:59:59",sucursal:S.sede,vendedor:S.ases};Object.keys(extra||{}).forEach(function(k){f[k]=extra[k];});return f;}
+function lotes(tareas,n){var out=new Array(tareas.length),i=0;function sig(){var l=tareas.slice(i,i+n).map(function(t,k){var idx=i+k;return t().then(function(v){out[idx]=v;});});i+=n;return l.length?Promise.all(l).then(sig):Promise.resolve(out);}return sig();}
+
+/* ---------- presupuestos ---------- */
+function cargarPresu(anio){
+  if(presu[anio])return Promise.resolve(presu[anio]);
+  var b=B();if(!b)return Promise.resolve({sedes:{},asesoras:{}});
+  return b.rpc("ventas_doc_get",{p_id:"presupuesto-"+anio}).then(function(r){var d=(r&&r.data)||{};presu[anio]={sedes:d.sedes||{},asesoras:d.asesoras||{},nombres:d.nombres||{},actualizado:r&&r.actualizado_en,por:r&&r.actualizado_por};return presu[anio];})
+    .catch(function(){presu[anio]={sedes:{},asesoras:{},nombres:{}};return presu[anio];});
+}
+function valorMes(fila,m){if(!fila)return 0;var k="m"+String(m).padStart(2,"0");if(fila[k]!=null&&fila[k]!=="")return Number(fila[k])||0;return (Number(fila.anual)||0)/12;}
+// Presupuesto de un rango: mes a mes, prorrateado por días.
+function presuRango(d,h,tipo,claves){
+  var tot=0,ini=pd(d),fin=pd(h),c=new Date(ini.getFullYear(),ini.getMonth(),1);
+  while(c<=fin){var y=c.getFullYear(),m=c.getMonth()+1,dm=diasMes(y,m),a=new Date(Math.max(ini,c)),bb=new Date(Math.min(fin,new Date(y,m-1,dm)));
+    var dias=Math.round((bb-a)/864e5)+1,P=presu[y]||{sedes:{},asesoras:{}},grupo=tipo==="ases"?P.asesoras:P.sedes;
+    claves.forEach(function(k){tot+=valorMes(grupo[k],m)*dias/dm;});c=new Date(y,m,1);}
+  return tot;
+}
+function clavesPresu(){if(S.ases)return {tipo:"ases",claves:[S.ases]};return {tipo:"sede",claves:S.sede?[S.sede]:SEDES.map(function(s){return s[0];})};}
+function sem(c){if(c==null||!isFinite(c))return '<span class="muted">sin presupuesto</span>';return '<span class="sem '+(c>=100?"v":c>=80?"a":"r")+'">'+pct(c)+'</span>';}
+
+/* ---------- carga ---------- */
+function anios(d,h){var o=[];for(var y=+d.slice(0,4);y<=+h.slice(0,4);y++)o.push(y);return o;}
+function cargar(){
+  var my=++seq;cargando=true;pintarFiltros();msg("");
+  document.getElementById("contenido").innerHTML='<div class="cargando">Trayendo las ventas de Effi…</div>';
+  var d=S.desde,h=S.hasta,hoy=hoyS(),mesIni=hoy.slice(0,8)+"01",ad=haceUnAno(d),ah=haceUnAno(h);
+  var y0=new Date().getFullYear()-2;
+  var t=[
+    function(){return ambos("sucursal",rango(d,h));},
+    function(){return ambos("sucursal",rango(ad,ah));},
+    function(){return ambos("vendedor",rango(d,h));},
+    function(){return ambos("dia",rango(d,h));},
+    function(){return ambos("articulo",rango(d,h),40);},
+    function(){return ambos("t_origen",rango(d,h));},
+    function(){return ambos("mes",rango(y0+"-01-01",hoy));},
+    function(){return ambos("sucursal",rango(mesIni,hoy));},
+    function(){return ambos("vendedor",rango(mesIni,hoy));},
+    function(){return ambos("sucursal",rango(S.dia,S.dia));},
+    function(){return ambos("vendedor",rango(ad,ah));}
+  ];
+  var ps=anios(d,h).concat(anios(y0+"-01-01",hoy)).filter(function(v,i,a){return a.indexOf(v)===i;}).map(cargarPresu);
+  Promise.all([lotes(t,3),Promise.all(ps)]).then(function(r){
+    if(my!==seq)return;var x=r[0];
+    D={suc:x[0],ant:x[1],vend:x[2],dia:x[3],art:x[4],origen:x[5],mes:x[6],pmes:x[7],pmesv:x[8],hoy:x[9],vendAnt:x[10],desde:d,hasta:h,mesIni:mesIni,hoyS:hoy,cuando:new Date()};
+    Object.keys(D.vend).forEach(function(k){nombresAses[k]=D.vend[k].nombre;});Object.keys(D.pmesv).forEach(function(k){nombresAses[k]=D.pmesv[k].nombre;});
+    cargando=false;pintarFiltros();pintar();
+  }).catch(function(e){if(my!==seq)return;cargando=false;pintarFiltros();document.getElementById("contenido").innerHTML="";msg((e&&e.message)||"No se pudo consultar Effi.",true);});
+}
+function msg(t,err){document.getElementById("msg").innerHTML=t?'<div class="aviso'+(err?" err":"")+'">'+esc(t)+(err?' <button class="btn" id="bReint">Reintentar</button>':'')+'</div>':"";var r=document.getElementById("bReint");if(r)r.onclick=cargar;}
+
+/* ---------- filtros ---------- */
+var RAPIDOS=[["hoy","Hoy"],["ayer","Ayer"],["7","Últimos 7 días"],["mes","Este mes"],["mesant","Mes anterior"],["anio","Este año"],["a1",String(new Date().getFullYear()-1)],["a2",String(new Date().getFullYear()-2)]];
+function aplicarRapido(k){var h=hoyS(),y=new Date().getFullYear(),d;
+  if(k==="hoy")d=h;else if(k==="ayer"){d=addD(h,-1);h=d;}else if(k==="7")d=addD(h,-6);else if(k==="mes")d=h.slice(0,8)+"01";
+  else if(k==="mesant"){var p=pd(h.slice(0,8)+"01");p.setDate(0);h=ymd(p);d=h.slice(0,8)+"01";}else if(k==="anio")d=y+"-01-01";
+  else if(k==="a1"){d=(y-1)+"-01-01";h=(y-1)+"-12-31";}else if(k==="a2"){d=(y-2)+"-01-01";h=(y-2)+"-12-31";}
+  S.desde=d;S.hasta=h;S.rapido=k;}
+function pintarFiltros(){
+  document.getElementById("rapidos").innerHTML=RAPIDOS.map(function(r){return '<button class="chip'+(S.rapido===r[0]?" on":"")+'" data-r="'+r[0]+'">'+esc(r[1])+'</button>';}).join("");
+  document.querySelectorAll("[data-r]").forEach(function(b){b.onclick=function(){aplicarRapido(b.getAttribute("data-r"));cargar();};});
+  document.getElementById("fDesde").value=S.desde;document.getElementById("fHasta").value=S.hasta;document.getElementById("fSede").value=S.sede;
+  var sa=document.getElementById("fAses"),ks=Object.keys(nombresAses).sort(function(a,b){return String(nombresAses[a]).localeCompare(String(nombresAses[b]));});
+  sa.innerHTML='<option value="">Todas las asesoras</option>'+ks.map(function(k){return '<option value="'+esc(k)+'"'+(S.ases===k?" selected":"")+'>'+esc(nombreAses(k))+'</option>';}).join("");
+  document.getElementById("bAct").disabled=cargando;document.getElementById("bAct").textContent=cargando?"Cargando…":"Actualizar";
+  var sedeN=S.sede?SEDES.filter(function(s){return s[0]===S.sede;})[0][1]:"todas las sedes";
+  document.getElementById("viendo").innerHTML="Viendo: <b>"+esc(fechaL(S.desde))+(S.desde!==S.hasta?" a "+esc(fechaL(S.hasta)):"")+"</b> · "+esc(sedeN)+" · "+esc(S.ases?nombreAses(S.ases):"todas las asesoras");
+  document.getElementById("tabs").innerHTML=TABS.map(function(t){return '<button class="tab'+(S.tab===t[0]?" on":"")+'" data-t="'+t[0]+'">'+t[1]+'</button>';}).join("");
+  document.querySelectorAll("[data-t]").forEach(function(b){b.onclick=function(){S.tab=b.getAttribute("data-t");pintarFiltros();pintar();};});
+}
+function nombreAses(k){if(!k||k==="0"||k==="")return "Sin asesora";return nombresAses[k]||("Asesora "+k);}
+document.getElementById("fDesde").onchange=function(e){if(e.target.value){S.desde=e.target.value;S.rapido="";if(S.hasta<S.desde)S.hasta=S.desde;cargar();}};
+document.getElementById("fHasta").onchange=function(e){if(e.target.value){S.hasta=e.target.value;S.rapido="";if(S.desde>S.hasta)S.desde=S.hasta;cargar();}};
+document.getElementById("fSede").onchange=function(e){S.sede=e.target.value;cargar();};
+document.getElementById("fAses").onchange=function(e){S.ases=e.target.value;cargar();};
+document.getElementById("bLimpiar").onclick=function(){S.sede="";S.ases="";aplicarRapido("mes");cargar();};
+document.getElementById("bAct").onclick=cargar;
+
+/* ---------- pintar ---------- */
+function proy(vendido,presuMes){var hoy=pd(D.hoyS),dm=diasMes(hoy.getFullYear(),hoy.getMonth()+1),trans=hoy.getDate(),rest=dm-trans+1;
+  var p=vendido/trans*dm;return {vendido:vendido,presu:presuMes,avance:presuMes?vendido/presuMes*100:null,proy:p,cumpl:presuMes?p/presuMes*100:null,diaria:Math.max(0,(presuMes-vendido)/rest),dm:dm,trans:trans};}
+function presuMesClave(tipo,k){var h=pd(D.hoyS),P=presu[h.getFullYear()]||{sedes:{},asesoras:{}};return valorMes((tipo==="ases"?P.asesoras:P.sedes)[k],h.getMonth()+1);}
+function pintar(){
+  if(!D)return;var T=suma(D.suc),A=suma(D.ant),cp=clavesPresu(),pr=presuRango(D.desde,D.hasta,cp.tipo,cp.claves),cum=pr?T.venta/pr*100:null,vari=A.venta?(T.venta-A.venta)/A.venta*100:null;
+  var vm=suma(S.ases?D.pmesv:D.pmes),pm=cp.claves.reduce(function(s,k){return s+presuMesClave(cp.tipo,k);},0),P=proy(S.ases?(D.pmesv[S.ases]||{venta:0}).venta:vm.venta,pm);
+  document.getElementById("frase").innerHTML="Venta de <b>"+cop(T.venta)+"</b>"+(cum!=null?" · cumplimiento "+sem(cum):"")+(vari!=null?' · <span class="'+(vari>=0?"up":"down")+'">'+(vari>=0?"▲ ":"▼ ")+pct(Math.abs(vari))+"</span> frente al año anterior":"")+" · este mes cerraría en <b>"+cop(P.proy)+"</b>"+(P.cumpl!=null?" ("+pct(P.cumpl)+" del presupuesto)":"");
+  var h="";
+  if(S.tab==="resumen")h=tabResumen(T,A,pr,cum,vari,P);
+  else if(S.tab==="sedes")h=tabSedes(T);
+  else if(S.tab==="asesoras")h=tabAsesoras(T);
+  else if(S.tab==="productos")h=tabProductos();
+  else if(S.tab==="cotizaciones")h=tabCotizaciones(T);
+  else if(S.tab==="presupuestos"){tabPresupuestos();return;}
+  h+=como();
+  document.getElementById("contenido").innerHTML=h;enlazar();
+}
+function kpi(t,v,s){return '<div class="kpi"><div class="t">'+t+'</div><div class="v">'+v+'</div><div class="s">'+(s||"")+'</div></div>';}
+function tabResumen(T,A,pr,cum,vari,P){
+  var mg=T.sub?(T.sub-T.costo)/T.sub*100:null;
+  var h='<div class="grid">'+kpi("Venta neta (con IVA)",cop(T.venta),"Facturas "+cop(T.fv)+" · Remisiones "+cop(T.rv)+"<br>"+(vari!=null?'<span class="'+(vari>=0?"up":"down")+'">'+(vari>=0?"▲ ":"▼ ")+pct(Math.abs(vari))+'</span> vs. '+cop(A.venta)+' el año anterior':"Sin ventas el año anterior en esas fechas"))+
+    kpi("Cumplimiento del presupuesto",cum!=null?pct(cum):"—",pr?"Presupuesto del rango "+cop(pr)+" "+sem(cum):"Carga el presupuesto en la pestaña Presupuestos")+
+    kpi("Proyección de cierre del mes",cop(P.proy),(P.cumpl!=null?"Cumplimiento proyectado "+sem(P.cumpl)+"<br>":"")+"Vendido "+cop(P.vendido)+" en "+P.trans+" de "+P.dm+" días"+(P.presu?" · faltan "+cop(P.diaria)+" por día":""))+
+    kpi("Facturas + remisiones",num(T.docs),"Ticket promedio "+cop(T.docs?T.venta/T.docs:0))+
+    kpi("Margen bruto",mg!=null?pct(mg):"—","Venta sin IVA "+cop(T.sub)+" · costo "+cop(T.costo))+'</div>';
+  h+='<div class="card"><h2>¿Cómo va cada sede?</h2>'+tablaSedes(T,true)+'</div>';
+  var H=D.hoy,HT=suma(H);
+  h+='<div class="card"><div class="row" style="justify-content:space-between"><h2>Venta del día por sede</h2><label class="f noprint">Día<input type="date" id="fDia" value="'+esc(S.dia)+'"></label></div><div class="tw"><table><thead><tr><th>Sede</th><th class="n">Facturas</th><th class="n">Remisiones</th><th class="n">Total</th><th class="n">Docs</th><th class="n">Ticket</th></tr></thead><tbody>'+
+    SEDES.filter(function(s){return !S.sede||S.sede===s[0];}).map(function(s){var x=H[s[0]]||{fv:0,rv:0,venta:0,docs:0};return '<tr><td>'+s[1]+'</td><td class="n">'+cop(x.fv)+'</td><td class="n">'+cop(x.rv)+'</td><td class="n"><b>'+cop(x.venta)+'</b></td><td class="n">'+num(x.docs)+'</td><td class="n">'+cop(x.docs?x.venta/x.docs:0)+'</td></tr>';}).join("")+
+    '<tr class="tot"><td>Total</td><td class="n">'+cop(HT.fv)+'</td><td class="n">'+cop(HT.rv)+'</td><td class="n">'+cop(HT.venta)+'</td><td class="n">'+num(HT.docs)+'</td><td class="n">'+cop(HT.docs?HT.venta/HT.docs:0)+'</td></tr></tbody></table></div></div>';
+  h+='<div class="card"><h2>Venta día a día</h2><div class="ley"><span><i style="background:var(--fv)"></i>Facturas</span><span><i style="background:var(--rv)"></i>Remisiones</span></div>'+barrasDia()+'</div>';
+  return h;
+}
+function tablaSedes(T,corta){
+  var filas=SEDES.filter(function(s){return !S.sede||S.sede===s[0];});
+  var h='<div class="tw"><table><thead><tr><th>Sede</th><th class="n">Facturas</th><th class="n">Remisiones</th><th class="n">Venta neta</th><th class="n">% del total</th><th class="n">Docs</th><th class="n">Ticket</th>'+(corta?'':'<th class="n">Margen</th>')+'<th class="n">Presupuesto</th><th class="n">Cumplimiento</th><th class="n">vs. año anterior</th></tr></thead><tbody>';
+  var tp=0;filas.forEach(function(s){var x=D.suc[s[0]]||{fv:0,rv:0,venta:0,docs:0,sub:0,costo:0},a=(D.ant[s[0]]||{venta:0}).venta,p=S.ases?0:presuRango(D.desde,D.hasta,"sede",[s[0]]);tp+=p;
+    h+='<tr><td><b>'+s[1]+'</b></td><td class="n">'+cop(x.fv)+'</td><td class="n">'+cop(x.rv)+'</td><td class="n"><b>'+cop(x.venta)+'</b></td><td class="n">'+pct(T.venta?x.venta/T.venta*100:0)+'</td><td class="n">'+num(x.docs)+'</td><td class="n">'+cop(x.docs?x.venta/x.docs:0)+'</td>'+(corta?'':'<td class="n">'+pct(x.sub?(x.sub-x.costo)/x.sub*100:null)+'</td>')+'<td class="n">'+(p?cop(p):"—")+'</td><td class="n">'+sem(p?x.venta/p*100:null)+'</td><td class="n">'+(a?'<span class="'+(x.venta>=a?"up":"down")+'">'+pct((x.venta-a)/a*100)+'</span>':"—")+'</td></tr>';});
+  h+='<tr class="tot"><td>Total</td><td class="n">'+cop(T.fv)+'</td><td class="n">'+cop(T.rv)+'</td><td class="n">'+cop(T.venta)+'</td><td class="n">100 %</td><td class="n">'+num(T.docs)+'</td><td class="n">'+cop(T.docs?T.venta/T.docs:0)+'</td>'+(corta?'':'<td class="n">'+pct(T.sub?(T.sub-T.costo)/T.sub*100:null)+'</td>')+'<td class="n">'+(tp?cop(tp):"—")+'</td><td class="n">'+sem(tp?T.venta/tp*100:null)+'</td><td></td></tr></tbody></table></div>';
+  if(S.ases)h+='<p class="muted" style="font-size:13px">Con una asesora filtrada, el presupuesto por sede no aplica: se usa su meta (pestaña Asesoras).</p>';
+  return h;
+}
+function tabSedes(T){
+  var h='<div class="card"><h2>Detalle por sede</h2>'+tablaSedes(T,false)+'</div>';
+  h+='<div class="card"><h2>Proyección del mes por sede</h2><p class="muted" style="margin:-4px 0 8px;font-size:13px">Mes en curso, del 1 a hoy'+(S.ases?' · asesora: '+esc(nombreAses(S.ases)):'')+'.</p><div class="tw"><table><thead><tr><th>Sede</th><th class="n">Vendido</th><th class="n">Presupuesto del mes</th><th class="n">Avance</th><th class="n">Proyección</th><th class="n">Cumplimiento proyectado</th><th class="n">Venta diaria necesaria</th></tr></thead><tbody>'+
+    SEDES.filter(function(s){return !S.sede||S.sede===s[0];}).map(function(s){var P=proy((D.pmes[s[0]]||{venta:0}).venta,S.ases?0:presuMesClave("sede",s[0]));return '<tr><td><b>'+s[1]+'</b></td><td class="n">'+cop(P.vendido)+'</td><td class="n">'+(P.presu?cop(P.presu):"—")+'</td><td class="n">'+sem(P.avance)+'</td><td class="n">'+cop(P.proy)+'</td><td class="n">'+sem(P.cumpl)+'</td><td class="n">'+(P.presu?cop(P.diaria):"—")+'</td></tr>';}).join("")+'</tbody></table></div></div>';
+  h+='<div class="card"><h2>Venta mes a mes</h2><div class="ley">'+[0,1,2].map(function(i){return '<span><i style="background:var(--y'+(i+1)+')"></i>'+(new Date().getFullYear()-i)+'</span>';}).join("")+'<span><i style="background:var(--ink);height:2px"></i>Presupuesto '+new Date().getFullYear()+'</span></div>'+barrasMes()+'</div>';
+  return h;
+}
+function tabAsesoras(T){
+  var ks=Object.keys(D.vend).sort(function(a,b){return D.vend[b].venta-D.vend[a].venta;});
+  var y=pd(D.hoyS).getFullYear();
+  var h='<div class="card"><h2>Venta por asesora</h2><p class="muted" style="margin:-4px 0 8px;font-size:13px">Toca una asesora para filtrar todo el tablero por ella; tócala otra vez para quitar el filtro.</p><div class="tw"><table><thead><tr><th>Asesora</th><th class="n">Facturas</th><th class="n">Remisiones</th><th class="n">Venta neta</th><th class="n">% venta</th><th class="n">Docs</th><th class="n">Ticket</th><th class="n">Meta del rango</th><th class="n">Cumplimiento</th><th class="n">vs. año anterior</th></tr></thead><tbody>';
+  if(!ks.length)h+='<tr><td colspan="10" class="muted">Sin ventas en este rango.</td></tr>';
+  ks.forEach(function(k){var x=D.vend[k],m=presuRango(D.desde,D.hasta,"ases",[k]),a=(D.vendAnt[k]||{venta:0}).venta;
+    h+='<tr class="click'+(S.ases===k?" sel":"")+'" data-a="'+esc(k)+'"><td><b>'+esc(nombreAses(k))+'</b></td><td class="n">'+cop(x.fv)+'</td><td class="n">'+cop(x.rv)+'</td><td class="n"><b>'+cop(x.venta)+'</b></td><td class="n">'+pct(T.venta?x.venta/T.venta*100:0)+'</td><td class="n">'+num(x.docs)+'</td><td class="n">'+cop(x.docs?x.venta/x.docs:0)+'</td><td class="n">'+(m?cop(m):"—")+'</td><td class="n">'+sem(m?x.venta/m*100:null)+'</td><td class="n">'+(a?'<span class="'+(x.venta>=a?"up":"down")+'">'+pct((x.venta-a)/a*100)+'</span>':"—")+'</td></tr>';});
+  h+='</tbody></table></div></div>';
+  var kp=Object.keys(D.pmesv).sort(function(a,b){return D.pmesv[b].venta-D.pmesv[a].venta;});
+  h+='<div class="card"><h2>Proyección del mes por asesora</h2><div class="tw"><table><thead><tr><th>Asesora</th><th class="n">Vendido</th><th class="n">Meta del mes</th><th class="n">Avance</th><th class="n">Proyección</th><th class="n">Cumplimiento proyectado</th><th class="n">Venta diaria necesaria</th></tr></thead><tbody>'+
+    (kp.length?kp.map(function(k){var P=proy(D.pmesv[k].venta,presuMesClave("ases",k));return '<tr><td><b>'+esc(nombreAses(k))+'</b></td><td class="n">'+cop(P.vendido)+'</td><td class="n">'+(P.presu?cop(P.presu):"—")+'</td><td class="n">'+sem(P.avance)+'</td><td class="n">'+cop(P.proy)+'</td><td class="n">'+sem(P.cumpl)+'</td><td class="n">'+(P.presu?cop(P.diaria):"—")+'</td></tr>';}).join(""):'<tr><td colspan="7" class="muted">Sin ventas este mes.</td></tr>')+'</tbody></table></div></div>';
+  return h;
+}
+function tabProductos(){
+  var l=Object.keys(D.art).map(function(k){return D.art[k];}).sort(function(a,b){return b.sub-a.sub;}).slice(0,25),mx=l.length?l[0].sub:1,t=l.reduce(function(s,x){return s+x.sub;},0);
+  return '<div class="card"><h2>Top 25 referencias</h2><p class="muted" style="margin:-4px 0 8px;font-size:13px">Por venta sin IVA en el rango y filtros elegidos (facturas + remisiones).</p><div class="tw"><table><thead><tr><th>#</th><th>Producto</th><th class="n">Unidades</th><th class="n">Venta sin IVA</th><th style="width:30%"></th></tr></thead><tbody>'+
+    (l.length?l.map(function(x,i){return '<tr><td class="muted">'+(i+1)+'</td><td>'+esc(x.nombre)+'</td><td class="n">'+num(x.uds)+'</td><td class="n"><b>'+cop(x.sub)+'</b></td><td><div class="bar"><span style="width:'+Math.max(1,Math.round(x.sub/mx*100))+'%"></span></div></td></tr>';}).join("")+'<tr class="tot"><td></td><td>Total top 25</td><td></td><td class="n">'+cop(t)+'</td><td></td></tr>':'<tr><td colspan="5" class="muted">Sin ventas en este rango.</td></tr>')+'</tbody></table></div></div>';
+}
+function tabCotizaciones(T){
+  var o=D.origen,ks=Object.keys(o).sort(function(a,b){return o[b].venta-o[a].venta;}),c=o["2"]||{venta:0,docs:0};
+  var h='<div class="grid">'+kpi("Ventas que vienen de cotización",cop(c.venta),pct(T.venta?c.venta/T.venta*100:0)+" de la venta")+kpi("Documentos desde cotización",num(c.docs),pct(T.docs?c.docs/T.docs*100:0)+" de las facturas y remisiones")+'</div>';
+  h+='<div class="card"><h2>Venta por origen del documento</h2><div class="tw"><table><thead><tr><th>Origen</th><th class="n">Documentos</th><th class="n">Venta neta</th><th class="n">% de la venta</th></tr></thead><tbody>'+
+    ks.map(function(k){var x=o[k];return '<tr><td>'+esc(x.nombre)+'</td><td class="n">'+num(x.docs)+'</td><td class="n">'+cop(x.venta)+'</td><td class="n">'+pct(T.venta?x.venta/T.venta*100:0)+'</td></tr>';}).join("")+'</tbody></table></div>'+
+    '<p class="muted" style="font-size:13px">Las cotizaciones que todavía no se han vuelto venta no se ven aquí: el usuario de Effi conectado no tiene permiso de consulta sobre Cotizaciones. Si se le da ese permiso en Effi, se agregan.</p></div>';
+  return h;
+}
+/* gráficas */
+function barrasDia(){
+  var ks=Object.keys(D.dia).sort();if(!ks.length)return '<p class="muted">Sin ventas en este rango.</p>';
+  var mx=Math.max.apply(null,ks.map(function(k){return D.dia[k].venta;}))||1,W=Math.max(600,ks.length*22),H=200,bw=Math.max(4,Math.min(30,(W-40)/ks.length-4));
+  var s='<div class="tw"><svg width="'+W+'" height="'+(H+30)+'" role="img" aria-label="Venta día a día">';
+  ks.forEach(function(k,i){var x=D.dia[k],X=30+i*((W-40)/ks.length),hf=x.fv/mx*H,hr=x.rv/mx*H;
+    s+='<g><title>'+esc(fechaL(k))+': '+esc(cop(x.venta))+' (facturas '+esc(cop(x.fv))+', remisiones '+esc(cop(x.rv))+')</title><rect x="'+X+'" y="'+(H-hf-hr)+'" width="'+bw+'" height="'+hr+'" fill="var(--rv)"/><rect x="'+X+'" y="'+(H-hf)+'" width="'+bw+'" height="'+hf+'" fill="var(--fv)"/></g>';
+    if(ks.length<=31||i%Math.ceil(ks.length/31)===0)s+='<text x="'+(X+bw/2)+'" y="'+(H+14)+'" text-anchor="middle">'+esc(k.slice(8))+(k.slice(8)==="01"||i===0?"/"+k.slice(5,7):"")+'</text>';});
+  return s+'</svg></div>';
+}
+function barrasMes(){
+  var y=new Date().getFullYear(),M=D.mes,mx=1,P=presu[y]||{sedes:{},asesoras:{}},cp=clavesPresu();
+  var pm=[];for(var m=1;m<=12;m++){var v=0;cp.claves.forEach(function(k){v+=valorMes((cp.tipo==="ases"?P.asesoras:P.sedes)[k],m);});pm.push(v);mx=Math.max(mx,v);
+    for(var i=0;i<3;i++){var x=M[(y-i)+"-"+String(m).padStart(2,"0")];if(x)mx=Math.max(mx,x.venta);}}
+  var W=900,H=220,gw=(W-40)/12,bw=gw/4,s='<div class="tw"><svg width="'+W+'" height="'+(H+30)+'" role="img" aria-label="Venta mes a mes">';
+  for(var m2=1;m2<=12;m2++){var gx=30+(m2-1)*gw;
+    for(var j=2;j>=0;j--){var k=(y-j)+"-"+String(m2).padStart(2,"0"),x2=M[k],v2=x2?x2.venta:0,h2=v2/mx*H;
+      s+='<g><title>'+esc(MESES[m2-1]+" "+(y-j))+': '+esc(cop(v2))+'</title><rect x="'+(gx+(2-j)*bw+bw*0.3)+'" y="'+(H-h2)+'" width="'+(bw*0.9)+'" height="'+h2+'" fill="var(--y'+(j+1)+')"/></g>';}
+    if(pm[m2-1]){var py=H-pm[m2-1]/mx*H;s+='<g><title>Presupuesto '+esc(MESES[m2-1])+': '+esc(cop(pm[m2-1]))+'</title><line x1="'+(gx+bw*0.2)+'" x2="'+(gx+bw*3.3)+'" y1="'+py+'" y2="'+py+'" stroke="var(--ink)" stroke-width="2"/></g>';}
+    s+='<text x="'+(gx+gw/2)+'" y="'+(H+14)+'" text-anchor="middle">'+MESES[m2-1]+'</text>';}
+  return s+'</svg></div>';
+}
+function como(){
+  return '<details class="card como"><summary><b>Cómo leer este tablero</b></summary><ul>'+
+  '<li><b>Venta neta (con IVA):</b> facturas + remisiones de venta vigentes en Effi, con IVA, menos devoluciones.</li>'+
+  '<li><b>Venta sin IVA:</b> subtotal. En productos se usa la venta sin IVA de cada referencia.</li>'+
+  '<li><b>Ticket promedio:</b> venta neta ÷ número de facturas y remisiones.</li>'+
+  '<li><b>Margen bruto:</b> (venta sin IVA − costo) ÷ venta sin IVA.</li>'+
+  '<li><b>Año anterior:</b> mismas fechas un año antes y mismos filtros (el 29 de febrero se compara con el 28).</li>'+
+  '<li><b>Presupuesto del rango:</b> el de cada mes (o el anual ÷ 12 si el mes está vacío), proporcional a los días del mes dentro del rango.</li>'+
+  '<li><b>Cumplimiento:</b> venta ÷ presupuesto. Verde desde 100 %, amarillo de 80 % a 99 %, rojo menos de 80 %.</li>'+
+  '<li><b>Proyección de cierre:</b> vendido en el mes ÷ días transcurridos × días del mes. <b>Venta diaria necesaria:</b> lo que falta ÷ días que quedan contando hoy.</li>'+
+  '<li><b>Ventas desde cotización:</b> facturas y remisiones cuyo origen en Effi es una cotización.</li></ul>'+
+  '<p class="muted" style="font-size:13px">Actualizado '+esc(D.cuando.toLocaleString("es-CO"))+'. Para PDF: imprime desde el navegador.</p></details>';
+}
+function enlazar(){
+  var fd=document.getElementById("fDia");if(fd)fd.onchange=function(e){if(!e.target.value)return;S.dia=e.target.value;ambos("sucursal",rango(S.dia,S.dia)).then(function(m){D.hoy=m;pintar();}).catch(function(err){msg(err.message,true);});};
+  document.querySelectorAll("[data-a]").forEach(function(r){r.onclick=function(){var k=r.getAttribute("data-a");S.ases=S.ases===k?"":k;cargar();};});
+}
+
+/* ---------- presupuestos ---------- */
+var pres={anio:null,datos:null,vend:null,msg:""};
+function tabPresupuestos(){
+  var y=S.anioPresu,c=document.getElementById("contenido");
+  if(pres.anio!==y){pres.anio=y;pres.datos=null;pres.vend=null;pres.msg="";
+    c.innerHTML='<div class="cargando">Cargando presupuestos de '+y+'…</div>';
+    delete presu[y];
+    Promise.all([cargarPresu(y),ambos("vendedor",{desde:y+"-01-01",hasta:y+"-12-31 23:59:59"}).catch(function(){return {};})]).then(function(r){
+      pres.datos=JSON.parse(JSON.stringify(r[0]));pres.vend=r[1];Object.keys(r[1]).forEach(function(k){nombresAses[k]=r[1][k].nombre;});if(S.tab==="presupuestos")tabPresupuestos();});
+    return;}
+  if(!pres.datos)return;
+  var P=pres.datos,ases=Object.keys(pres.vend||{}).filter(function(k){return k&&k!=="0";});Object.keys(P.asesoras).forEach(function(k){if(ases.indexOf(k)<0)ases.push(k);});
+  ases.sort(function(a,b){return String(nombreAses(a)).localeCompare(String(nombreAses(b)));});
+  function fila(tipo,k,nombre){var f=(tipo==="s"?P.sedes:P.asesoras)[k]||{},tot=0;
+    var tds="";for(var m=1;m<=12;m++){var key="m"+String(m).padStart(2,"0"),v=f[key]!=null&&f[key]!==""?Number(f[key]):"";tot+=v===""?(Number(f.anual)||0)/12:v;
+      tds+='<td><input inputmode="numeric" data-p="'+tipo+'|'+esc(k)+'|'+key+'" value="'+(v===""?"":esc(num(v)))+'" placeholder="'+(f.anual?esc(num((Number(f.anual)||0)/12)):"")+'"></td>';}
+    return '<tr><td style="white-space:nowrap"><b>'+esc(nombre)+'</b></td>'+tds+'<td class="n"><b>'+cop(tot)+'</b></td></tr>';}
+  var head='<tr><th></th>'+MESES.map(function(m){return '<th class="n">'+m+'</th>';}).join("")+'<th class="n">Año</th></tr>';
+  var h='<div class="card"><div class="row" style="justify-content:space-between"><h2>Presupuestos y metas (con IVA)</h2><label class="f">Año<select id="pAnio">'+[2024,2025,2026,2027,2028].map(function(a){return '<option'+(a===y?" selected":"")+'>'+a+'</option>';}).join("")+'</select></label></div>'+
+    '<p class="muted" style="font-size:13px;margin:0 0 8px">Escribe el valor de cada mes. Para pegar desde Excel una fila de 12 meses, pégala en la casilla de enero. Las casillas vacías usan el valor anual ÷ 12 (en gris).'+(P.actualizado?' Última vez guardado: '+esc(new Date(P.actualizado).toLocaleString("es-CO"))+(P.por?' por '+esc(P.por):'')+'.':'')+'</p>'+
+    '<div class="tw presu"><table><thead>'+head+'</thead><tbody><tr><td colspan="14" class="muted" style="font-size:12px;font-weight:700">SEDES</td></tr>'+SEDES.map(function(s){return fila("s",s[0],s[1]);}).join("")+
+    '<tr><td colspan="14" class="muted" style="font-size:12px;font-weight:700">ASESORAS (meta mensual)</td></tr>'+(ases.length?ases.map(function(k){return fila("a",k,nombreAses(k));}).join(""):'<tr><td colspan="14" class="muted">No hay asesoras con ventas en '+y+'.</td></tr>')+'</tbody></table></div>'+
+    '<div class="row" style="margin-top:12px"><button class="btn pri" id="pGuardar">Guardar presupuestos</button><span id="pMsg" class="muted">'+esc(pres.msg)+'</span></div></div>';
+  c.innerHTML=h;
+  document.getElementById("pAnio").onchange=function(e){S.anioPresu=+e.target.value;tabPresupuestos();};
+  function leerNum(s){s=String(s||"").replace(/[$\s.]/g,"").replace(",",".");return s===""?"":Math.round(Number(s)||0);}
+  c.querySelectorAll("[data-p]").forEach(function(inp){
+    inp.onpaste=function(e){var t=(e.clipboardData||window.clipboardData).getData("text");var parts=t.trim().split(/\t/);if(parts.length<2)return;e.preventDefault();
+      var p=inp.getAttribute("data-p").split("|"),start=+p[2].slice(1);parts.forEach(function(v,i){var m=start+i;if(m>12)return;var el=c.querySelector('[data-p="'+p[0]+"|"+p[1]+"|m"+String(m).padStart(2,"0")+'"]');if(el)el.value=num(leerNum(v));});};
+    inp.onchange=function(){var v=leerNum(inp.value);inp.value=v===""?"":num(v);};});
+  document.getElementById("pGuardar").onclick=function(){
+    var b=this,nuevo={sedes:JSON.parse(JSON.stringify(P.sedes||{})),asesoras:JSON.parse(JSON.stringify(P.asesoras||{})),nombres:Object.assign({},P.nombres||{})};
+    c.querySelectorAll("[data-p]").forEach(function(inp){var p=inp.getAttribute("data-p").split("|"),g=p[0]==="s"?nuevo.sedes:nuevo.asesoras,v=leerNum(inp.value);g[p[1]]=g[p[1]]||{};if(v==="")delete g[p[1]][p[2]];else g[p[1]][p[2]]=v;if(p[0]==="a")nuevo.nombres[p[1]]=nombreAses(p[1]);});
+    b.disabled=true;document.getElementById("pMsg").textContent="Guardando…";
+    B().rpc("ventas_doc_set",{p_id:"presupuesto-"+y,p_data:nuevo}).then(function(){delete presu[y];pres.anio=null;pres.msg="✓ Guardado.";tabPresupuestos();}).catch(function(e){b.disabled=false;document.getElementById("pMsg").textContent="No se pudo guardar: "+(e.message||"");});
+  };
+}
+
+/* ---------- arranque ---------- */
+aplicarRapido("mes");pintarFiltros();
+var t0=Date.now();(function esperar(){if(B())cargar();else if(Date.now()-t0<8000)setTimeout(esperar,200);else{document.getElementById("contenido").innerHTML="";msg("Abre el tablero de ventas desde el panel (menú Ventas).");}})();
+})();
+</script>
+</body>
+</html>
