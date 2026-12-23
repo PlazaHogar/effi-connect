@@ -61,3 +61,6 @@ verify_jwt = false
 
 [functions.ventas-effi]
 verify_jwt = false
+
+[functions.transferencias-leer]
+verify_jwt = false
