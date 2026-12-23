@@ -13,6 +13,8 @@ export const MODULOS = [
   { id: "nomina", nombre: "Nómina", detalle: "Acceso al módulo de nómina y a la hoja de la prima", rutas: ["/nomina"] },
   { id: "ventas", nombre: "Ventas", detalle: "Ventas por sede, asesora y producto, presupuesto, proyección y cotizaciones", rutas: ["/ventas"] },
   { id: "compras", nombre: "Compras", detalle: "Órdenes de compra, precios de proveedores, traslados y alertas de agotados", rutas: ["/compras"] },
+  { id: "transferencias", nombre: "Transferencias: enviar", detalle: "Subir la foto de los comprobantes de transferencia y ver si quedaron confirmados", rutas: ["/transferencias"] },
+  { id: "transferencias_revisar", nombre: "Transferencias: revisar", detalle: "Cruzar los comprobantes con el banco y confirmar o rechazar", rutas: ["/transferencias"] },
   { id: "fidelizacion", nombre: "Fidelización", detalle: "Bonificaciones, cumpleaños y volumen de envíos de los clientes fidelizados", rutas: ["/fidelizacion"] },
 ] as const;
 export type ModuloId = (typeof MODULOS)[number]["id"];
@@ -30,8 +32,10 @@ export type Acceso = { rol: Rol; activo: boolean; modulos: string[]; fide?: Modo
 
 // Nómina trae salarios y datos de los trabajadores: solo el dueño y los empleados con el módulo marcado (los socios
 // no la ven por ser socios). La base de datos aplica la misma regla (app_puede_nomina).
-export const tieneModulo = (u: Acceso, m: ModuloId) =>
-  m === "nomina" || m === "compras" || m === "ventas" ? u.activo && u.fide !== "solo" && (u.rol === "owner" || (u.rol === "empleado" && u.modulos.includes(m))) :
+const estricto = (u: Acceso, m: string) => u.activo && u.fide !== "solo" && (u.rol === "owner" || (u.rol === "empleado" && u.modulos.includes(m)));
+export const tieneModulo = (u: Acceso, m: ModuloId): boolean =>
+  m === "transferencias" ? estricto(u, "transferencias") || estricto(u, "transferencias_revisar") :
+  m === "nomina" || m === "compras" || m === "ventas" || m === "transferencias_revisar" ? estricto(u, m) :
   u.activo &&(m === "fidelizacion" ? (u.fide ?? "oculto") !== "oculto" : u.fide !== "solo") && (u.rol === "owner" || u.rol === "socio" || ((u.rol === "empleado" || u.rol === "proveedor") && u.modulos.includes(m)));
 
 // Dueño y socios: pantallas que no se le dan a empleados ni proveedores (p. ej. 📢 Publicidad).
