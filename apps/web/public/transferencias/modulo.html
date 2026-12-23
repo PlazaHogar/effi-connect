@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transferencias</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f7f6f6;--card:#fff;--ink:#1d1416;--muted:#6b5f62;--line:#e6dfe0;--soft:#f1eced;--red:#c8102e;--red-soft:#fbe7ea;--green:#1e7a4c;--green-soft:#e2f2e9;--amber:#a76a0c;--amber-soft:#fbf0dc;--blue:#2c5b88;--blue-soft:#e2ebf4;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#141012;--card:#1d181a;--ink:#f1eaec;--muted:#a8999d;--line:#342b2e;--soft:#262023;--red:#e23a4e;--red-soft:#3a1d22;--green:#5fbf8b;--green-soft:#1c3328;--amber:#e2a44e;--amber-soft:#3a2d18;--blue:#86b2de;--blue-soft:#1e2c3a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1100px;margin:0 auto;padding:16px 14px 60px}
+h1{margin:0;font-size:24px}h2{margin:0 0 10px;font-size:17px}
+.muted{color:var(--muted)}
+.tabs{display:flex;gap:4px;margin:12px 0;overflow-x:auto}
+.tab{border:none;background:none;padding:8px 14px;border-radius:999px;cursor:pointer;font-weight:600;color:var(--muted);white-space:nowrap;font:inherit}
+.tab.on{background:var(--ink);color:var(--bg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}}
+label.f{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:3px}
+input,select,textarea,button{font:inherit;color:inherit}
+input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);font-size:16px;width:100%}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:9px 14px;cursor:pointer;font-weight:600}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.ok{background:var(--green);border-color:var(--green);color:#fff}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+.foto{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;cursor:pointer;background:var(--bg)}
+.foto img{max-width:100%;max-height:360px;border-radius:10px}
+.aviso{padding:10px 12px;border-radius:10px;margin:10px 0;font-size:14px;background:var(--soft)}
+.aviso.warn{background:var(--amber-soft);border-left:4px solid var(--amber)}
+.aviso.err{background:var(--red-soft);border-left:4px solid var(--red)}
+.aviso.ok{background:var(--green-soft);border-left:4px solid var(--green)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.est{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.est.confirmada{background:var(--green-soft);color:var(--green)}.est.verificar{background:var(--red-soft);color:var(--red)}
+.est.pendiente{background:var(--amber-soft);color:var(--amber)}.est.repetida{background:var(--blue-soft);color:var(--blue)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--muted)}
+.sum b{display:block;font-size:22px;color:var(--ink)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1.5px solid var(--ink);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mot{font-size:12.5px;color:var(--muted);max-width:340px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px;z-index:50}
+.modal .box{background:var(--card);border-radius:14px;padding:14px;max-width:min(96vw,720px);max-height:92vh;overflow:auto}
+.modal img{max-width:100%;border-radius:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>💸 Transferencias</h1>
+  <p class="muted" style="margin:4px 0 0">Sube aquí la foto del comprobante que manda el cliente. El panel lo lee y lo confirma contra el banco.</p>
+  <div class="tabs" id="tabs"></div>
+  <div id="vista"></div>
+</div>
+<script>
+(function(){
+"use strict";
+var SEDES=["Distribuidora","Minorista","Bolivariana"];
+var ESTADOS={pendiente:"⏳ Pendiente",confirmada:"✅ Confirmada",verificar:"❌ Verificar manualmente",repetida:"🔁 Repetida"};
+function B(){try{return window.parent&&window.parent.__trfBridge;}catch(e){return null;}}
+function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+var fmt=new Intl.NumberFormat("es-CO",{style:"currency",currency:"COP",maximumFractionDigits:0});
+function cop(n){return fmt.format(Math.round(Number(n)||0));}
+function hoyS(){return new Date().toLocaleDateString("sv-SE",{timeZone:"America/Bogota"});}
+function addD(s,n){var d=new Date(s+"T12:00:00");d.setDate(d.getDate()+n);return d.toLocaleDateString("sv-SE");}
+function fechaL(s){return s?new Date(String(s).slice(0,10)+"T12:00:00").toLocaleDateString("es-CO",{day:"numeric",month:"short"}):"";}
+function horaL(ts){return new Date(ts).toLocaleTimeString("es-CO",{hour:"numeric",minute:"2-digit",timeZone:"America/Bogota"});}
+function hh(t){return t?String(t).slice(0,5):"";}
+function guardarLocal(k,v){try{localStorage.setItem("trf_"+k,v);}catch(e){}}
+function leerLocal(k){try{return localStorage.getItem("trf_"+k)||"";}catch(e){return "";}}
+function err(e){return (e&&e.message)||String(e||"Error");}
+
+var S={tab:"enviar",puede:{enviar:true,revisar:false},desde:hoyS(),hasta:hoyS(),rapido:"hoy",filtroEst:"",filtroSede:"",lista:[],tol:30};
+var F={img:null,huella:null,datos:null,leyendo:false,msg:null,enviando:false};
+
+function tabs(){
+  var t=[["enviar","📷 Enviar comprobante"],["lista","📋 Comprobantes"]];if(S.puede.revisar)t.push(["banco","🏦 Banco"]);
+  document.getElementById("tabs").innerHTML=t.map(function(x){return '<button class="tab'+(S.tab===x[0]?" on":"")+'" data-t="'+x[0]+'">'+x[1]+'</button>';}).join("");
+  document.querySelectorAll("[data-t]").forEach(function(b){b.onclick=function(){S.tab=b.getAttribute("data-t");pintar();};});
+}
+function pintar(){tabs();if(S.tab==="enviar")vEnviar();else if(S.tab==="lista")vLista();else vBanco();}
+
+/* ---------- enviar ---------- */
+function reducir(file){return new Promise(function(res,rej){var r=new FileReader();r.onerror=function(){rej(new Error("No se pudo leer la foto."));};r.onload=function(){var im=new Image();im.onload=function(){
+  var max=1600,w=im.width,h=im.height,k=Math.min(1,max/Math.max(w,h));var c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);
+  var g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",0.85));};
+  im.onerror=function(){rej(new Error("El archivo no es una imagen."));};im.src=r.result;};r.readAsDataURL(file);});}
+function huella(file){return file.arrayBuffer().then(function(b){return crypto.subtle.digest("SHA-256",b);}).then(function(h){return Array.from(new Uint8Array(h)).map(function(x){return x.toString(16).padStart(2,"0");}).join("");}).catch(function(){return null;});}
+function tomarFoto(file){
+  if(!file)return;F={img:null,huella:null,datos:null,leyendo:true,msg:null,enviando:false};vEnviar();
+  Promise.all([reducir(file),huella(file)]).then(function(r){F.img=r[0];F.huella=r[1];vEnviar();
+    return B().leer({media_type:"image/jpeg",data:F.img.split(",")[1]});
+  }).then(function(j){F.leyendo=false;F.datos=j||{};vEnviar();}).catch(function(e){F.leyendo=false;F.datos=F.datos||{};F.msg={t:"warn",x:"No se pudo leer la foto automáticamente ("+err(e)+"). Escribe los datos a mano."};vEnviar();});
+}
+function vEnviar(){
+  var d=F.datos,h='<div class="card"><div class="grid2"><label class="f">Sede<select id="eSede">'+SEDES.map(function(s){return '<option'+(leerLocal("sede")===s?" selected":"")+'>'+s+'</option>';}).join("")+'</select></label>'+
+    '<label class="f">¿Quién lo envía?<input type="text" id="eQuien" value="'+esc(leerLocal("quien"))+'" placeholder="Tu nombre"></label></div>';
+  h+='<div class="foto" id="eFoto" style="margin-top:12px">'+(F.img?'<img src="'+F.img+'" alt="Comprobante">':'<div style="font-size:40px">📷</div><b>Toca aquí para tomar o elegir la foto del comprobante</b><div class="muted" style="font-size:13px">También puedes pegar un pantallazo (Ctrl + V)</div>')+'</div><input type="file" id="eFile" accept="image/*" hidden>';
+  if(F.leyendo)h+='<div class="aviso">Leyendo el comprobante…</div>';
+  if(F.msg)h+='<div class="aviso '+F.msg.t+'">'+esc(F.msg.x)+'</div>';
+  if(d&&!F.leyendo){
+    var av=[];if(d.es_comprobante===false)av.push("La foto no parece un comprobante de transferencia.");if(d.legible===false)av.push("La foto no se lee bien: revisa los datos.");
+    if(d.estado_transaccion&&/pendiente|rechazada/i.test(d.estado_transaccion))av.push("El comprobante dice que la transacción está "+d.estado_transaccion+".");if(d.observacion)av.push(d.observacion);
+    var hoy=hoyS();if(d.fecha&&d.fecha<addD(hoy,-3))av.push("La fecha del comprobante es de hace varios días ("+fechaL(d.fecha)+").");
+    if(av.length)h+='<div class="aviso warn">⚠ '+av.map(esc).join("<br>⚠ ")+'</div>';
+    h+='<h2 style="margin-top:14px">Revisa los datos leídos</h2><div class="grid2">'+
+      '<label class="f">Valor<input type="text" inputmode="numeric" id="eValor" value="'+(d.valor?esc(Math.round(Number(d.valor)).toLocaleString("es-CO")):"")+'"></label>'+
+      '<label class="f">Banco o app de origen<input type="text" id="eBanco" value="'+esc(d.banco||"")+'"></label>'+
+      '<label class="f">Fecha<input type="date" id="eFecha" value="'+esc(d.fecha||"")+'"></label>'+
+      '<label class="f">Hora<input type="time" id="eHora" value="'+esc(d.hora||"")+'"></label>'+
+      '<label class="f">N.º de comprobante o referencia<input type="text" id="eRef" value="'+esc(d.referencia||"")+'"></label>'+
+      '<label class="f">Cliente (opcional)<input type="text" id="eCliente" value="'+esc(d.titular_origen||"")+'"></label></div>'+
+      '<label class="f" style="margin-top:10px">Nota (opcional)<input type="text" id="eNota" placeholder="Ej.: abono factura, pedido de la señora…"></label>'+
+      '<div class="row" style="margin-top:14px"><button class="btn pri" id="eEnviar"'+(F.enviando?" disabled":"")+'>'+(F.enviando?"Enviando…":"Enviar comprobante")+'</button><button class="btn" id="eOtra">Cancelar</button></div>';
+  }
+  h+='</div>';
+  document.getElementById("vista").innerHTML=h;
+  var fi=document.getElementById("eFile");document.getElementById("eFoto").onclick=function(){fi.click();};fi.onchange=function(){tomarFoto(fi.files[0]);fi.value="";};
+  document.getElementById("eSede").onchange=function(e){guardarLocal("sede",e.target.value);};
+  document.getElementById("eQuien").onchange=function(e){guardarLocal("quien",e.target.value.trim());};
+  var eo=document.getElementById("eOtra");if(eo)eo.onclick=function(){F={img:null,huella:null,datos:null,leyendo:false,msg:null,enviando:false};vEnviar();};
+  var ee=document.getElementById("eEnviar");if(ee)ee.onclick=enviar;
+}
+document.addEventListener("paste",function(e){if(S.tab!=="enviar")return;var it=[].slice.call((e.clipboardData||{}).items||[]).filter(function(x){return /^image\//.test(x.type);})[0];if(it){e.preventDefault();tomarFoto(it.getAsFile());}});
+function numero(s){s=String(s||"").replace(/[$\s.]/g,"").replace(",",".");var n=Number(s);return isFinite(n)?n:0;}
+function enviar(){
+  var v=function(id){var el=document.getElementById(id);return el?el.value.trim():"";};
+  var quien=v("eQuien"),sede=v("eSede"),valor=numero(v("eValor")),fecha=v("eFecha");
+  guardarLocal("quien",quien);guardarLocal("sede",sede);
+  if(!quien){F.msg={t:"err",x:"Escribe quién envía el comprobante."};vEnviar();return;}
+  if(!valor||!fecha){F.msg={t:"err",x:"Falta el valor o la fecha."};vEnviar();return;}
+  F.enviando=true;F.msg=null;var datos={sede:sede,enviado_por:quien,cliente:v("eCliente"),nota:v("eNota"),valor:valor,fecha:fecha,hora:v("eHora"),banco:v("eBanco"),referencia:v("eRef"),lectura:F.datos,huella:F.huella};
+  vEnviar();
+  B().rpc("transferencia_crear",{p_datos:datos,p_imagen:F.img}).then(function(r){
+    var t=r||{},m=t.estado==="repetida"?{t:"warn",x:"🔁 "+(t.motivo||"Este comprobante ya se había enviado.")}:t.estado==="confirmada"?{t:"ok",x:"✅ Enviado y confirmado con el banco (n.º "+t.id+")."}:{t:"ok",x:"Enviado (n.º "+t.id+"). Queda pendiente hasta revisarlo en el banco; mira su estado en «Comprobantes»."};
+    F={img:null,huella:null,datos:null,leyendo:false,msg:m,enviando:false};vEnviar();
+  }).catch(function(e){F.enviando=false;F.msg={t:"err",x:"No se pudo enviar: "+err(e)};vEnviar();});
+}
+
+/* ---------- lista ---------- */
+function cargarLista(){return B().rpc("transferencias_lista",{p_desde:S.desde,p_hasta:S.hasta}).then(function(l){S.lista=l||[];});}
+function vLista(cargar){
+  var el=document.getElementById("vista");
+  if(cargar!==false){el.innerHTML='<div class="card muted">Cargando…</div>';cargarLista().then(function(){if(S.tab==="lista")vLista(false);}).catch(function(e){el.innerHTML='<div class="aviso err">'+esc(err(e))+'</div>';});return;}
+  var R=[["hoy","Hoy"],["ayer","Ayer"],["7","Últimos 7 días"],["30","Últimos 30 días"]];
+  var L=S.lista.filter(function(t){return (!S.filtroEst||t.estado===S.filtroEst)&&(!S.filtroSede||t.sede===S.filtroSede);});
+  var c={pendiente:0,confirmada:0,verificar:0,repetida:0},v={pendiente:0,confirmada:0,verificar:0,repetida:0};S.lista.forEach(function(t){if(S.filtroSede&&t.sede!==S.filtroSede)return;c[t.estado]++;v[t.estado]+=Number(t.valor)||0;});
+  var h='<div class="card"><div class="row">'+R.map(function(r){return '<button class="chip'+(S.rapido===r[0]?" on":"")+'" data-r="'+r[0]+'">'+r[1]+'</button>';}).join("")+
+    '<input type="date" id="lDesde" value="'+S.desde+'" style="width:auto"><input type="date" id="lHasta" value="'+S.hasta+'" style="width:auto">'+
+    '<select id="lSede" style="width:auto"><option value="">Todas las sedes</option>'+SEDES.map(function(s){return '<option'+(S.filtroSede===s?" selected":"")+'>'+s+'</option>';}).join("")+'</select>'+
+    '<button class="btn sm" id="lAct">Actualizar</button></div>'+
+    '<div class="sum">'+["confirmada","pendiente","verificar","repetida"].map(function(k){return '<div style="cursor:pointer;'+(S.filtroEst===k?"outline:2px solid var(--red)":"")+'" data-e="'+k+'">'+ESTADOS[k]+'<b>'+c[k]+'</b>'+cop(v[k])+'</div>';}).join("")+'</div>'+
+    (S.filtroEst?'<p style="margin:0"><button class="btn sm" data-e="">Ver todos los estados</button></p>':'')+'</div>';
+  h+='<div class="card tw"><table><thead><tr><th>N.º</th><th>Subido</th><th>Sede</th><th>Envía</th><th class="n">Valor</th><th>Comprobante</th><th>Banco / ref.</th><th>Estado</th>'+(S.puede.revisar?'<th></th>':'')+'</tr></thead><tbody>'+
+    (L.length?L.map(function(t){return '<tr><td>'+t.id+'</td><td>'+esc(fechaL(t.creado_en))+'<br><span class="muted">'+esc(horaL(t.creado_en))+'</span></td><td>'+esc(t.sede)+'</td><td>'+esc(t.enviado_por)+(t.cliente?'<br><span class="muted">'+esc(t.cliente)+'</span>':'')+(t.nota?'<br><span class="muted">'+esc(t.nota)+'</span>':'')+'</td>'+
+      '<td class="n"><b>'+cop(t.valor)+'</b></td><td>'+esc(fechaL(t.fecha))+(t.hora?' · '+esc(hh(t.hora)):'')+'<br><button class="btn sm" data-foto="'+t.id+'">Ver foto</button></td><td>'+esc(t.banco||"")+(t.referencia?'<br><span class="muted">'+esc(t.referencia)+'</span>':'')+'</td>'+
+      '<td><span class="est '+t.estado+'">'+ESTADOS[t.estado]+'</span>'+(t.motivo?'<div class="mot">'+esc(t.motivo)+'</div>':'')+(t.mov?'<div class="mot">Banco: '+esc(fechaL(t.mov.fecha))+(t.mov.hora?' '+esc(hh(t.mov.hora)):'')+' · '+esc(t.mov.descripcion||"")+'</div>':'')+(t.revisado_por&&t.estado!=="pendiente"?'<div class="mot">'+esc(t.revisado_por)+'</div>':'')+'</td>'+
+      (S.puede.revisar?'<td style="white-space:nowrap">'+(t.estado!=="confirmada"?'<button class="btn sm ok" data-d="'+t.id+'|confirmada">Confirmar</button> ':'')+(t.estado!=="verificar"?'<button class="btn sm" data-d="'+t.id+'|verificar">Rechazar</button> ':'')+(t.estado!=="pendiente"?'<button class="btn sm" data-d="'+t.id+'|pendiente">Pendiente</button>':'')+'</td>':'')+'</tr>';}).join(""):'<tr><td colspan="9" class="muted">No hay comprobantes en estas fechas.</td></tr>')+'</tbody></table></div>';
+  el.innerHTML=h;
+  el.querySelectorAll("[data-r]").forEach(function(b){b.onclick=function(){var k=b.getAttribute("data-r"),h2=hoyS();S.rapido=k;S.hasta=h2;S.desde=k==="hoy"?h2:k==="ayer"?addD(h2,-1):k==="7"?addD(h2,-6):addD(h2,-29);if(k==="ayer")S.hasta=S.desde;vLista();};});
+  document.getElementById("lDesde").onchange=function(e){S.desde=e.target.value;S.rapido="";vLista();};
+  document.getElementById("lHasta").onchange=function(e){S.hasta=e.target.value;S.rapido="";vLista();};
+  document.getElementById("lSede").onchange=function(e){S.filtroSede=e.target.value;vLista(false);};
+  document.getElementById("lAct").onclick=function(){vLista();};
+  el.querySelectorAll("[data-e]").forEach(function(b){b.onclick=function(){var k=b.getAttribute("data-e");S.filtroEst=S.filtroEst===k?"":k;vLista(false);};});
+  el.querySelectorAll("[data-foto]").forEach(function(b){b.onclick=function(){verFoto(b.getAttribute("data-foto"));};});
+  el.querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){var p=b.getAttribute("data-d").split("|");decidir(+p[0],p[1]);};});
+}
+function verFoto(id){var m=document.createElement("div");m.className="modal";m.innerHTML='<div class="box">Cargando foto…</div>';m.onclick=function(e){if(e.target===m)m.remove();};document.body.appendChild(m);
+  B().rpc("transferencia_imagen_get",{p_id:+id}).then(function(src){m.querySelector(".box").innerHTML=(src&&/^data:image\//.test(src)?'<img alt="Comprobante" src="'+src.replace(/"/g,"")+'">':'<p>Sin foto.</p>')+'<p style="text-align:right;margin:8px 0 0"><button class="btn">Cerrar</button></p>';m.querySelector("button").onclick=function(){m.remove();};}).catch(function(e){m.querySelector(".box").textContent=err(e);});}
+function decidir(id,estado){
+  var motivo=null;if(estado==="verificar"){motivo=prompt("¿Por qué se rechaza? (se mostrará a quien lo envió)","Verificar manualmente: no coincide con el banco.");if(motivo===null)return;}
+  B().rpc("transferencia_decidir",{p_id:id,p_estado:estado,p_motivo:motivo}).then(function(){vLista();}).catch(function(e){alert(err(e));});
+}
+
+/* ---------- banco ---------- */
+var BK={filas:null,archivo:"",msg:null,movs:null,cob:null};
+function normTxt(s){return String(s||"").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();}
+function aFecha(v){
+  if(v==null||v==="")return null;
+  if(typeof v==="number"&&v>20000&&v<80000){var d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10);}
+  if(v instanceof Date)return v.toISOString().slice(0,10);
+  var s=String(v).trim(),m;
+  if((m=s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/)))return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");
+  if((m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/))){var y=m[3].length===2?"20"+m[3]:m[3];return y+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");}
+  if((m=s.match(/^(\d{4})(\d{2})(\d{2})$/)))return m[1]+"-"+m[2]+"-"+m[3];
+  return null;
+}
+function aHora(v){if(v==null||v==="")return null;if(typeof v==="number"&&v<1){var mins=Math.round(v*1440);return String(Math.floor(mins/60)).padStart(2,"0")+":"+String(mins%60).padStart(2,"0");}
+  var s=String(v),m=s.match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap])?\.?\s*m?/i);if(!m)return null;var h=+m[1];if(m[3]){var pm=/p/i.test(m[3]);if(pm&&h<12)h+=12;if(!pm&&h===12)h=0;}return String(h).padStart(2,"0")+":"+m[2];}
+function aValor(v){if(typeof v==="number")return v;var s=String(v||"").replace(/[$\s]/g,"");if(!s)return 0;var neg=/^-|\($/.test(s)||/^\(/.test(s);s=s.replace(/[()\-]/g,"");
+  if(s.indexOf(",")>-1&&s.indexOf(".")>-1){if(s.lastIndexOf(",")>s.lastIndexOf("."))s=s.replace(/\./g,"").replace(",",".");else s=s.replace(/,/g,"");}
+  else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,"");else if(/^\d{1,3}(,\d{3})+$/.test(s))s=s.replace(/,/g,"");else s=s.replace(",",".");
+  var n=Number(s)||0;return neg?-n:n;}
+// Lee el Excel o CSV de movimientos de Bancolombia: busca la fila de títulos y las columnas de fecha, hora, valor
+// (o crédito), descripción y referencia. Solo se guardan los ingresos (valores positivos o créditos).
+function leerMovimientos(rows){
+  rows=(rows||[]).filter(function(r){return r&&r.some(function(c){return String(c).trim();});});
+  var hi=-1,col={};
+  for(var i=0;i<Math.min(rows.length,40);i++){var t=rows[i].map(normTxt);if(t.some(function(x){return /FECHA/.test(x);})&&t.some(function(x){return /VALOR|CREDITO|ABONO|MONTO|IMPORTE/.test(x);})){hi=i;break;}}
+  if(hi<0)throw new Error("No encontré en el archivo las columnas de fecha y valor.");
+  rows[hi].map(normTxt).forEach(function(x,j){
+    if(col.fecha==null&&/FECHA/.test(x)&&!/HORA/.test(x))col.fecha=j;
+    if(/HORA/.test(x)&&col.hora==null)col.hora=j;
+    if(/CREDITO|ABONO|INGRESO/.test(x)&&col.cred==null)col.cred=j;
+    if(/DEBITO|CARGO|EGRESO/.test(x)&&col.deb==null)col.deb=j;
+    if(/^VALOR|MONTO|IMPORTE/.test(x)&&col.valor==null)col.valor=j;
+    if(/DESCRIPCION|CONCEPTO|TRANSACCION|DETALLE/.test(x)&&col.desc==null)col.desc=j;
+    if(/REFERENCIA|DOCUMENTO|COMPROBANTE/.test(x)&&col.ref==null)col.ref=j;
+  });
+  var out=[];
+  rows.slice(hi+1).forEach(function(r){
+    var f=aFecha(r[col.fecha]);if(!f)return;var v=col.cred!=null?aValor(r[col.cred]):aValor(r[col.valor]);if(!(v>0))return;
+    var hora=col.hora!=null?aHora(r[col.hora]):(typeof r[col.fecha]==="string"?aHora(r[col.fecha].slice(10)):null);
+    out.push({fecha:f,hora:hora,valor:Math.round(v*100)/100,descripcion:col.desc!=null?String(r[col.desc]||"").trim().slice(0,200):"",referencia:col.ref!=null?String(r[col.ref]||"").trim().slice(0,80):""});
+  });
+  return out;
+}
+function cobertura(movs){var dias={},hoy=hoyS();movs.forEach(function(m){dias[m.fecha]=1;});return Object.keys(dias).map(function(f){return {fecha:f,hasta:f<hoy?new Date(f+"T23:59:59-05:00").toISOString():new Date().toISOString()};});}
+function cargarBanco(){var d=addD(hoyS(),-14);return B().rpc("movimientos_lista",{p_desde:d,p_hasta:hoyS()}).then(function(r){BK.movs=r.movimientos||[];BK.cob=r.cobertura||[];});}
+function vBanco(cargar){
+  var el=document.getElementById("vista");
+  if(cargar!==false){el.innerHTML='<div class="card muted">Cargando…</div>';cargarBanco().then(function(){if(S.tab==="banco")vBanco(false);}).catch(function(e){el.innerHTML='<div class="aviso err">'+esc(err(e))+'</div>';});return;}
+  var h='<div class="card"><h2>Cargar movimientos de Bancolombia</h2><p class="muted" style="margin:0 0 8px;font-size:14px">Descarga los movimientos de la cuenta en Excel o CSV desde Bancolombia y súbelos aquí. Se guardan solo los ingresos y se cruzan solos con los comprobantes pendientes. Subir el mismo archivo dos veces no duplica nada. Claude también puede leerlos directo del banco cuando inicias sesión en tu Chrome.</p>'+
+    '<input type="file" id="bFile" accept=".xlsx,.xls,.csv,.txt">';
+  if(BK.msg)h+='<div class="aviso '+BK.msg.t+'">'+esc(BK.msg.x)+'</div>';
+  if(BK.filas){var fs=BK.filas.map(function(m){return m.fecha;}).sort();
+    h+='<div class="aviso">Leí <b>'+BK.filas.length+'</b> ingresos de <b>'+esc(BK.archivo)+'</b>, del '+esc(fechaL(fs[0]))+' al '+esc(fechaL(fs[fs.length-1]))+'.</div>'+
+      '<div class="tw"><table><thead><tr><th>Fecha</th><th>Hora</th><th class="n">Valor</th><th>Descripción</th><th>Referencia</th></tr></thead><tbody>'+BK.filas.slice(0,8).map(function(m){return '<tr><td>'+esc(m.fecha)+'</td><td>'+esc(m.hora||"—")+'</td><td class="n">'+cop(m.valor)+'</td><td>'+esc(m.descripcion)+'</td><td>'+esc(m.referencia)+'</td></tr>';}).join("")+'</tbody></table></div>'+(BK.filas.length>8?'<p class="muted" style="font-size:13px">…y '+(BK.filas.length-8)+' más.</p>':'')+
+      '<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0"><input type="checkbox" id="bCompleto" checked> El archivo trae <b>todos</b> los movimientos de esos días (así el panel puede rechazar lo que no aparezca)</label>'+
+      '<div class="row"><button class="btn pri" id="bCargar">Guardar y cruzar</button><button class="btn" id="bCancel">Cancelar</button></div>';}
+  h+='</div>';
+  h+='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Cruce</h2><div class="row"><label class="f" style="flex-direction:row;align-items:center;gap:6px">Diferencia de hora aceptada<input type="number" id="bTol" value="'+S.tol+'" min="1" max="720" style="width:90px"> min</label><button class="btn pri" id="bCruzar">Cruzar ahora</button></div></div>'+
+    '<p class="muted" style="font-size:13px;margin:8px 0 0">Un comprobante se confirma si en el banco hay un ingreso con el <b>mismo valor exacto</b>, la <b>misma fecha</b> y una hora a no más de la diferencia aceptada, que no haya confirmado ya otro comprobante. Si el día ya está revisado en el banco y no aparece, queda «Verificar manualmente» con el motivo.</p>'+
+    '<p style="font-size:13px;margin:8px 0 0"><b>Días revisados en el banco:</b> '+(BK.cob.length?BK.cob.map(function(c){return esc(fechaL(c.fecha))+' (hasta '+esc(new Date(c.hasta).toLocaleString("es-CO",{hour:"numeric",minute:"2-digit",timeZone:"America/Bogota"}))+')';}).join(" · "):'ninguno todavía')+'</p></div>';
+  h+='<div class="card tw"><h2>Ingresos en el banco (últimos 15 días)</h2><table><thead><tr><th>Fecha</th><th>Hora</th><th class="n">Valor</th><th>Descripción</th><th>Referencia</th><th>Comprobante</th></tr></thead><tbody>'+
+    (BK.movs.length?BK.movs.map(function(m){return '<tr><td>'+esc(fechaL(m.fecha))+'</td><td>'+esc(hh(m.hora)||"—")+'</td><td class="n">'+cop(m.valor)+'</td><td>'+esc(m.descripcion||"")+'</td><td>'+esc(m.referencia||"")+'</td><td>'+(m.transferencia?'<span class="est confirmada">n.º '+m.transferencia+'</span>':'<span class="muted">sin comprobante</span>')+'</td></tr>';}).join(""):'<tr><td colspan="6" class="muted">Todavía no hay movimientos cargados.</td></tr>')+'</tbody></table></div>';
+  el.innerHTML=h;
+  document.getElementById("bFile").onchange=function(e){var f=e.target.files[0];if(!f)return;BK.msg=null;BK.archivo=f.name;
+    var r=new FileReader();r.onload=function(){try{if(typeof XLSX==="undefined")throw new Error("No cargó el lector de Excel. Recarga la página.");var wb=XLSX.read(new Uint8Array(r.result),{type:"array",cellDates:false});
+      var filas=[];wb.SheetNames.forEach(function(n){if(filas.length)return;try{filas=leerMovimientos(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:""}));}catch(x){}});
+      if(!filas.length)throw new Error("No encontré ingresos en el archivo. Revisa que sea el de movimientos de la cuenta.");BK.filas=filas;}catch(x){BK.filas=null;BK.msg={t:"err",x:err(x)};}vBanco(false);};r.readAsArrayBuffer(f);};
+  var bc=document.getElementById("bCargar");if(bc)bc.onclick=function(){bc.disabled=true;var comp=document.getElementById("bCompleto").checked;
+    B().rpc("movimientos_cargar",{p_movs:BK.filas,p_fuente:"archivo: "+BK.archivo,p_cobertura:comp?cobertura(BK.filas):[]}).then(function(r){var c=r.cruce||{};BK.filas=null;BK.msg={t:"ok",x:"Se guardaron "+r.nuevos+" ingresos nuevos. Cruce: "+(c.confirmadas||0)+" comprobantes confirmados y "+(c.verificar||0)+" para verificar manualmente."};vBanco();}).catch(function(x){bc.disabled=false;BK.msg={t:"err",x:err(x)};vBanco(false);});};
+  var bx=document.getElementById("bCancel");if(bx)bx.onclick=function(){BK.filas=null;vBanco(false);};
+  document.getElementById("bTol").onchange=function(e){S.tol=Math.max(1,Math.min(720,+e.target.value||30));};
+  document.getElementById("bCruzar").onclick=function(){var b=this;b.disabled=true;B().rpc("transferencias_cruzar",{p_tol:S.tol}).then(function(c){BK.msg={t:"ok",x:"Cruce: "+(c.confirmadas||0)+" confirmados y "+(c.verificar||0)+" para verificar manualmente."};vBanco();}).catch(function(x){b.disabled=false;BK.msg={t:"err",x:err(x)};vBanco(false);});};
+}
+
+/* ---------- arranque ---------- */
+var t0=Date.now();
+(function esperar(){
+  if(B()){B().rpc("transferencias_puede",{}).then(function(p){S.puede=p||S.puede;if(!S.puede.enviar&&!S.puede.revisar){document.getElementById("vista").innerHTML='<div class="aviso err">No tienes acceso a transferencias.</div>';return;}pintar();}).catch(function(){pintar();});}
+  else if(Date.now()-t0<8000)setTimeout(esperar,200);
+  else document.getElementById("vista").innerHTML='<div class="aviso err">Abre este módulo desde el panel (menú Transferencias).</div>';
+})();
+setInterval(function(){if(S.tab==="lista"&&!document.hidden&&!document.querySelector(".modal"))vLista();},60000);
+})();
+</script>
+</body>
+</html>
