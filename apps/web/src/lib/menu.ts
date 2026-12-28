@@ -31,6 +31,7 @@ export const MENU_PRINCIPAL: ItemMenu[] = [
   { href: "/sin-liquidar", label: "Guías sin liquidar", emoji: "⏳", estado: "vivo", modulo: "dinero" },
   { href: "/transferencias", label: "Transferencias", emoji: "💸", estado: "vivo", modulo: "transferencias", noProveeduria: true },
   { href: "/ventas", label: "Ventas", emoji: "📈", estado: "vivo", modulo: "ventas", noProveeduria: true },
+  { href: "/caja", label: "Cuadre de cajas", emoji: "💵", estado: "vivo", modulo: "caja", noProveeduria: true },
   { href: "/cruce", label: "Cruce de cliente", emoji: "🤝", estado: "vivo", modulo: "cruce", noProveeduria: true },
   { href: "/compras", label: "Compras", emoji: "🛒", estado: "vivo", modulo: "compras", noProveeduria: true },
   { href: "/nomina", label: "Nómina", emoji: "🧾", estado: "vivo", modulo: "nomina", noProveeduria: true },

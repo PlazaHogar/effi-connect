@@ -13,6 +13,7 @@ export const MODULOS = [
   { id: "nomina", nombre: "Nómina", detalle: "Acceso al módulo de nómina y a la hoja de la prima", rutas: ["/nomina"] },
   { id: "ventas", nombre: "Ventas", detalle: "Ventas por sede, asesora y producto, presupuesto, proyección y cotizaciones", rutas: ["/ventas"] },
   { id: "cruce", nombre: "Cruce de cliente", detalle: "Liquidación con un cliente a crédito: mercancía, descuentos y dinero entregado", rutas: ["/cruce"] },
+  { id: "caja", nombre: "Cuadre de cajas", detalle: "Cuadre diario de las cajas de las sedes contra Effi y la caja general", rutas: ["/caja"] },
   { id: "compras", nombre: "Compras", detalle: "Órdenes de compra, precios de proveedores, traslados y alertas de agotados", rutas: ["/compras"] },
   { id: "transferencias", nombre: "Transferencias: enviar", detalle: "Subir la foto de los comprobantes de transferencia y ver si quedaron confirmados", rutas: ["/transferencias"] },
   { id: "transferencias_revisar", nombre: "Transferencias: revisar", detalle: "Cruzar los comprobantes con el banco y confirmar o rechazar", rutas: ["/transferencias"] },
@@ -36,7 +37,7 @@ export type Acceso = { rol: Rol; activo: boolean; modulos: string[]; fide?: Modo
 const estricto = (u: Acceso, m: string) => u.activo && u.fide !== "solo" && (u.rol === "owner" || (u.rol === "empleado" && u.modulos.includes(m)));
 export const tieneModulo = (u: Acceso, m: ModuloId): boolean =>
   m === "transferencias" ? estricto(u, "transferencias") || estricto(u, "transferencias_revisar") :
-  m === "nomina" || m === "compras" || m === "ventas" || m === "cruce" || m === "transferencias_revisar" ? estricto(u, m) :
+  m === "nomina" || m === "compras" || m === "ventas" || m === "cruce" || m === "caja" || m === "transferencias_revisar" ? estricto(u, m) :
   u.activo &&(m === "fidelizacion" ? (u.fide ?? "oculto") !== "oculto" : u.fide !== "solo") && (u.rol === "owner" || u.rol === "socio" || ((u.rol === "empleado" || u.rol === "proveedor") && u.modulos.includes(m)));
 
 // Dueño y socios: pantallas que no se le dan a empleados ni proveedores (p. ej. 📢 Publicidad).
