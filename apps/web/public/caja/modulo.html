@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuadre de cajas</title>
+<style>
+:root{
+  --bg:#f7f6f6;--surface:#fff;--surface2:#f1eced;--line:#e6dfe0;--text:#1d1416;--muted:#6b5f62;
+  --green:#1e7a4c;--green-bg:#e2f2e9;--amber:#a76a0c;--amber-bg:#fbf0dc;--red:#c8102e;--red-bg:#fbe7ea;
+  --blue:#3d6fb3;--blue-bg:#e2ebf7;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#141012;--surface:#1d181a;--surface2:#262023;--line:#342b2e;--text:#f1eaec;--muted:#a8999d;
+  --green:#5fbf8b;--green-bg:#1c3328;--amber:#e2a44e;--amber-bg:#3a2d18;--red:#e23a4e;--red-bg:#3a1d22;
+  --blue:#8db2e6;--blue-bg:#1d2a3c;color-scheme:dark;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1050px;margin:0 auto;padding:18px 16px 60px}
+header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;padding-bottom:12px;border-bottom:2px solid var(--red)}
+h1{font-size:26px;line-height:1.1;margin:0}
+h2{font-size:17px;margin:18px 0 8px}
+.sub{color:var(--muted);margin-top:4px;font-size:14px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;font-weight:600;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 13px;cursor:pointer}
+button:hover{background:var(--surface2)}
+button.primary{background:var(--red);color:#fff;border-color:var(--red)}
+button.link{border:0;background:none;color:var(--blue);padding:4px 6px}
+button:disabled{opacity:.45;cursor:not-allowed}
+select,input{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+input[type=number]{width:140px;text-align:right}
+.status{margin:10px 0 0;font-size:13px;color:var(--muted);min-height:18px}
+.status.err{color:var(--red)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:14px 0 4px}
+.tabs button{border-radius:999px;white-space:nowrap;padding:7px 15px;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.row{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;gap:14px;align-items:center;cursor:pointer}
+.row.ok{border-left-color:var(--green)} .row.bad{border-left-color:var(--red)} .row.pend{border-left-color:var(--amber)}
+.row h3{margin:0;font-size:16px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:5px;color:var(--muted);font-size:13.5px}
+.chip{font-weight:600;padding:2px 8px;border-radius:7px;font-size:12.5px;white-space:nowrap}
+.chip.g{background:var(--green-bg);color:var(--green)} .chip.r{background:var(--red-bg);color:var(--red)} .chip.b{background:var(--blue-bg);color:var(--blue)} .chip.a{background:var(--amber-bg);color:var(--amber)}
+.amt{text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.amt .v{font-size:18px;font-weight:700}
+.amt .s{font-size:13px;color:var(--muted)}
+.empty{border:1.5px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted)}
+.note{background:var(--surface2);border-radius:12px;padding:12px 16px;color:var(--muted);font-size:14px;margin-top:10px}
+.note.warn{background:var(--amber-bg);color:var(--amber)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:13px}
+td.n,th.n{text-align:right}
+tr.tot td{font-weight:700;border-bottom:0}
+.res{display:grid;grid-template-columns:1.5fr 1fr;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface);margin-top:12px}
+.res .lines{padding:6px 18px}
+.ln{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.ln:last-child{border-bottom:0}
+.ln small{color:var(--muted);margin-left:6px}
+.res .tot{padding:18px;display:flex;flex-direction:column;justify-content:center;background:var(--surface2)}
+.res .tot.ok{background:var(--green-bg);color:var(--green)} .res .tot.bad{background:var(--red-bg);color:var(--red)}
+.res .tot .k{font-weight:700} .res .tot .v{font-size:32px;font-weight:800;line-height:1.1;margin-top:4px;font-variant-numeric:tabular-nums}
+.edit td input{width:100%}
+.edit td input[type=number]{width:130px}
+.hoja{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.hoja .ing{border-top:4px solid var(--green)} .hoja .egr{border-top:4px solid var(--amber)}
+.totales{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:14px}
+.totales>div{background:var(--surface);padding:12px 16px}
+.totales .k{font-size:13px;color:var(--muted)} .totales .v{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+@media (max-width:760px){.grid2,.hoja,.res,.totales{grid-template-columns:1fr}.row{flex-direction:column;align-items:flex-start}.amt{text-align:left}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Cuadre de cajas</h1>
+      <div class="sub">Lo que dice Effi contra lo que entrega cada caja, y la caja general del día</div>
+    </div>
+    <div class="actions">
+      <label>Día <input type="date" id="fecha"></label>
+      <select id="sede" aria-label="Sede"><option value="">Todas las sedes</option></select>
+      <button id="refresh">Actualizar</button>
+    </div>
+  </header>
+  <p id="status" class="status" role="status"></p>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="cajas" aria-selected="true">Cajas del día</button>
+    <button role="tab" data-tab="general" aria-selected="false">Caja general</button>
+    <button role="tab" data-tab="historial" aria-selected="false">Historial</button>
+    <button role="tab" data-tab="ajustes" aria-selected="false">Ajustes</button>
+  </nav>
+  <section id="panel" aria-live="polite"></section>
+</div>
+<script>
+const fmt=n=>(n<0?"−":"")+"$"+Math.abs(Math.round(n||0)).toLocaleString("es-CO");
+const $=id=>document.getElementById(id);
+const hoyISO=()=>new Date(Date.now()-5*3600e3).toISOString().slice(0,10);
+const addDays=(iso,d)=>{const t=new Date(iso+"T12:00:00");t.setDate(t.getDate()+d);return t.toISOString().slice(0,10);};
+const fLarga=iso=>new Date(iso+"T12:00:00").toLocaleDateString("es-CO",{weekday:"long",day:"numeric",month:"long"});
+const esEntrega=n=>/traslad|recaud|consign|transferencia entre/i.test(n||"");
+const TIPOS_NOV=[["gasto","Gasto o pago con la caja","sale"],["devolucion","Devolución de dinero a cliente","sale"],["domicilio","Pago de domicilio","sale"],["otro_sale","Otra salida","sale"],["otro_entra","Otra entrada","entra"]];
+const S={tab:"cajas",fecha:addDays(hoyISO(),-1),sede:"",cajas:[],dia:[],guardados:{},config:{},abierta:null,det:null,hist:null,general:null};
+let B=null;
+function setStatus(m,e){const s=$("status");s.textContent=m||"";s.className="status"+(e?" err":"");}
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+function h(html){const d=document.createElement("div");d.innerHTML=html;return d;}
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tol=()=>+(S.config.tolerancia??500);
+
+// ---------- datos ----------
+async function effi(body){
+  for(let i=0;;i++){
+    try{return await B.effi(Object.assign({accion:"consultar"},body));}
+    catch(e){if(i<2&&/429|demasiad|intenta/i.test(e.message||"")){await new Promise(r=>setTimeout(r,2500));continue;}throw e;}
+  }
+}
+const rango=(f,d,hh)=>({fecha_desde:f+" "+(d||"00:00")+":00",fecha_hasta:f+" "+(hh||"23:59")+":59"});
+async function docGet(id){const r=await B.rpc("caja_doc_get",{p_id:id});return r&&r.data?r.data:null;}
+async function docSet(id,data){await B.rpc("caja_doc_set",{p_id:id,p_data:data});}
+const idCuadre=(f,suc,caja)=>`cuadre-${f}-${suc}-${caja}`;
+
+async function cargarCajas(){
+  if(S.cajas.length)return;
+  const out=[];
+  for(let p=1;p<=5;p++){const r=await effi({recurso:"caja",pagina:p,por_pagina:100});const d=r.data||[];out.push(...d);if(d.length<100)break;}
+  S.cajas=out.filter(c=>c.vigente!=="0");
+  const sedes=[...new Map(S.cajas.map(c=>[c.sucursal,c.nombre_sucursal])).entries()].sort((a,b)=>a[0]-b[0]);
+  const sel=$("sede");sedes.forEach(([id,n])=>{const o=document.createElement("option");o.value=id;o.textContent=n;sel.appendChild(o);});
+}
+async function cargarDia(){
+  setStatus("Consultando Effi…");
+  try{
+    await cargarCajas();
+    const [r,g]=await Promise.all([effi({recurso:"trazabilidad_dinero",agrupar_por:"caja",limite:1000,filtros:rango(S.fecha)}),B.rpc("caja_cuadres",{p_desde:S.fecha,p_hasta:S.fecha})]);
+    S.dia=(r.data||[]).filter(x=>x.clave&&String(x.clave).includes(":"));
+    S.guardados={};(g||[]).forEach(x=>S.guardados[x.id]=x);
+    setStatus("Effi actualizado "+new Date().toLocaleTimeString("es-CO",{timeStyle:"short"}));
+  }catch(e){setStatus("No se pudo leer Effi: "+(e.message||e.code),true);}
+  render();
+}
+async function cargarDetalle(c){
+  S.det={cargando:true};render();
+  const f={sucursal_caja:c.suc,caja:c.caja,...rango(S.fecha)};
+  try{
+    const [mp,tt]=await Promise.all([effi({recurso:"trazabilidad_dinero",agrupar_por:"t_medio_pago",limite:100,filtros:f}),effi({recurso:"trazabilidad_dinero",agrupar_por:"t_trans",limite:100,filtros:f})]);
+    const doc=S.guardados[idCuadre(S.fecha,c.suc,c.caja)];
+    const d=doc?JSON.parse(JSON.stringify(doc.data)):{};
+    S.det={mp:mp.data||[],tt:tt.data||[],cajeras:d.cajeras||"",recaudos:d.recaudos||[{numero:"",valor:""}],novedades:d.novedades||[],relevos:d.relevos||[],nota:d.nota||"",guardado:doc?{en:doc.actualizado_en,por:doc.actualizado_por}:null,tramos:null};
+    if(S.det.relevos.length)await calcTramos(c);
+  }catch(e){S.det={error:e.message||e.code};}
+  render();
+}
+function efectivoVentas(tt){ // efectivo neto de los movimientos que no son entregas a la caja general
+  let v=0,ent=0;(tt||[]).forEach(x=>{const e=+x.efectivo_caja||0;if(esEntrega(x.nombre))ent+=e;else v+=e;});return {ventas:v,entregasEffi:ent};
+}
+async function calcTramos(c){
+  const R=S.det.relevos.filter(x=>x.desde).sort((a,b)=>a.desde.localeCompare(b.desde));
+  const out=[];
+  for(let i=0;i<R.length;i++){
+    const hasta=i+1<R.length?restarMin(R[i+1].desde):"23:59";
+    const tt=await effi({recurso:"trazabilidad_dinero",agrupar_por:"t_trans",limite:100,filtros:{sucursal_caja:c.suc,caja:c.caja,...rango(S.fecha,R[i].desde,hasta)}});
+    out.push({...R[i],hasta,ventas:efectivoVentas(tt.data).ventas});
+  }
+  S.det.tramos=out;
+}
+function restarMin(hm){const [a,b]=hm.split(":").map(Number);const t=a*60+b-1;return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");}
+function calcCuadre(d){
+  const {ventas,entregasEffi}=efectivoVentas(d.tt);
+  let nov=0;(d.novedades||[]).forEach(n=>{const t=TIPOS_NOV.find(x=>x[0]===n.tipo)||TIPOS_NOV[3];nov+=(t[2]==="sale"?-1:1)*(+n.valor||0);});
+  const debe=ventas+nov;
+  const entregado=(d.recaudos||[]).reduce((s,r)=>s+(+r.valor||0),0);
+  const dif=entregado-debe;
+  return {ventas,entregasEffi,nov,debe,entregado,dif,estado:Math.abs(dif)<=tol()?"cuadra":(dif<0?"falta":"sobra")};
+}
+
+// ---------- pantalla ----------
+function render(){
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===S.tab));
+  const p=$("panel");p.replaceChildren();
+  if(S.tab==="cajas")(S.abierta?renderCaja:renderCajas)(p);
+  if(S.tab==="general")renderGeneral(p);
+  if(S.tab==="historial")renderHistorial(p);
+  if(S.tab==="ajustes")renderAjustes(p);
+}
+function cajaInfo(clave){const [suc,caja]=String(clave).split(":");const c=S.cajas.find(x=>x.sucursal===suc&&x.id===caja);return {suc,caja,nombre:c?c.nombre:clave,sede:c?c.nombre_sucursal:"",autorizada:c?c.autorizada:true};}
+function avisoAutorizacion(p){
+  const auto=S.cajas.filter(c=>c.autorizada).length;
+  if(S.cajas.length&&auto<S.cajas.length/2)p.appendChild(el("div","note warn",`Effi solo deja leer ${auto} de ${S.cajas.length} cajas con la llave del panel. Para ver las demás, en Effi hay que autorizar las cajas de las sedes al usuario AUTOMATIZACION (Configuración → Usuarios → cajas autorizadas).`));
+}
+function renderCajas(p){
+  avisoAutorizacion(p);
+  p.appendChild(el("h2",null,"Cajas con movimientos el "+fLarga(S.fecha)));
+  const list=el("div","list");
+  const filas=S.dia.map(x=>({...x,...cajaInfo(x.clave)})).filter(x=>!S.sede||x.suc===S.sede).filter(x=>!(S.config.ocultas||[]).includes(x.clave));
+  if(!filas.length)list.appendChild(el("div","empty","No hay movimientos de caja en Effi para este día"+(S.sede?" en esta sede":"")+"."));
+  filas.sort((a,b)=>a.sede.localeCompare(b.sede)||a.nombre.localeCompare(b.nombre)).forEach(x=>{
+    const g=S.guardados[idCuadre(S.fecha,x.suc,x.caja)];const c=g&&g.data.calc;
+    const row=el("div","row "+(c?(c.estado==="cuadra"?"ok":"bad"):"pend"));
+    const left=el("div");left.appendChild(el("h3",null,x.nombre));
+    const meta=el("div","meta");meta.append(el("span","chip b",x.sede),el("span",null,x.cantidad+" movimientos"),el("span",null,"Efectivo neto "+fmt(x.efectivo_caja)),el("span",null,"Bancos "+fmt(x.valor_cuenta)));
+    if(g&&g.data.cajeras)meta.appendChild(el("span",null,"Cajera: "+g.data.cajeras));
+    left.appendChild(meta);
+    const right=el("div","amt");
+    if(c){right.append(el("span","chip "+(c.estado==="cuadra"?"g":"r"),c.estado==="cuadra"?"Cuadra":(c.estado==="falta"?"Faltan "+fmt(-c.dif):"Sobran "+fmt(c.dif))),el("div","s","Entregó "+fmt(c.entregado)));}
+    else right.append(el("span","chip a","Sin cuadrar"));
+    row.append(left,right);row.onclick=()=>{S.abierta=x;cargarDetalle(x);};list.appendChild(row);
+  });
+  p.appendChild(list);
+}
+function renderCaja(p){
+  const c=S.abierta,d=S.det||{};
+  const back=el("button","link","← Volver a las cajas");back.onclick=()=>{S.abierta=null;S.det=null;render();};p.appendChild(back);
+  p.appendChild(el("h2",null,c.nombre+" · "+c.sede+" · "+fLarga(S.fecha)));
+  if(d.cargando){p.appendChild(el("div","empty","Trayendo los movimientos de Effi…"));return;}
+  if(d.error){p.appendChild(el("div","note warn","No se pudo leer Effi: "+d.error));return;}
+  const k=calcCuadre(d);
+  // resultado
+  const res=el("div","res");
+  res.appendChild(h(`<div class="lines">
+    <div class="ln"><span>Efectivo del día según Effi <small>ventas, recibos, devoluciones y pagos registrados</small></span><b>${fmt(k.ventas)}</b></div>
+    <div class="ln"><span>Novedades que no están en Effi <small>las anota Jairo abajo</small></span><b>${fmt(k.nov)}</b></div>
+    <div class="ln"><span><b>Debía entregar</b></span><b>${fmt(k.debe)}</b></div>
+    <div class="ln"><span>Entregó <small>recaudos</small></span><b>${fmt(k.entregado)}</b></div>
+    ${k.entregasEffi?`<div class="ln"><span>Entregas ya registradas en Effi <small>traslados o recaudos de esta caja</small></span><b>${fmt(-k.entregasEffi)}</b></div>`:""}
+  </div>`).firstChild);
+  const t=el("div","tot "+(k.estado==="cuadra"?"ok":"bad"));
+  t.append(el("div","k",k.estado==="cuadra"?"La caja cuadra":(k.estado==="falta"?"Falta dinero":"Sobra dinero")),el("div","v",fmt(Math.abs(k.dif))),el("div","s",k.estado==="cuadra"?"Diferencia dentro de "+fmt(tol()):"Revisa las novedades y los medios de pago"));
+  res.appendChild(t);p.appendChild(res);
+  // Effi
+  const g2=el("div","grid2");
+  const mp=el("div","card");mp.appendChild(el("b",null,"Por medio de pago (Effi)"));
+  mp.appendChild(h(`<table><tr><th>Medio</th><th class="n">Total</th><th class="n">Efectivo</th><th class="n">Bancos</th></tr>${d.mp.map(x=>`<tr><td>${esc(x.nombre||"Sin medio")}</td><td class="n">${fmt(x.total)}</td><td class="n">${fmt(x.efectivo_caja)}</td><td class="n">${fmt(x.valor_cuenta)}</td></tr>`).join("")||'<tr><td colspan="4">Sin movimientos</td></tr>'}</table>`).firstChild);
+  const tt=el("div","card");tt.appendChild(el("b",null,"Por tipo de movimiento (efectivo)"));
+  tt.appendChild(h(`<table><tr><th>Tipo</th><th class="n">Mov.</th><th class="n">Efectivo</th></tr>${d.tt.map(x=>`<tr><td>${esc(x.nombre)}${esEntrega(x.nombre)?' <span class="chip a">entrega</span>':""}</td><td class="n">${x.cantidad}</td><td class="n">${fmt(x.efectivo_caja)}</td></tr>`).join("")||'<tr><td colspan="3">Sin movimientos</td></tr>'}</table>`).firstChild);
+  g2.append(mp,tt);p.appendChild(g2);
+  // lo que anota Jairo
+  p.appendChild(el("h2",null,"Lo que entregó la caja"));
+  const caj=el("div","card");
+  const ci=document.createElement("input");ci.value=d.cajeras;ci.placeholder="Nombre de la cajera o cajeras";ci.style.width="100%";ci.oninput=()=>d.cajeras=ci.value;
+  caj.append(el("div","meta","Cajera(s)"),ci);
+  caj.appendChild(tablaEdit("Recaudos entregados",d.recaudos,[["numero","Recaudo #","text"],["valor","Valor","number"]],()=>({numero:"",valor:""})));
+  caj.appendChild(tablaNovedades(d));
+  caj.appendChild(tablaRelevos(c,d));
+  const nota=document.createElement("input");nota.value=d.nota;nota.placeholder="Nota (opcional)";nota.style.cssText="width:100%;margin-top:10px";nota.oninput=()=>d.nota=nota.value;caj.appendChild(nota);
+  const bt=el("button","primary","Guardar cuadre");bt.style.marginTop="12px";
+  bt.onclick=async()=>{
+    bt.disabled=true;const k2=calcCuadre(d);
+    const data={fecha:S.fecha,suc:c.suc,caja:c.caja,nombre:c.nombre,sede:c.sede,cajeras:d.cajeras,recaudos:d.recaudos.filter(r=>r.numero||+r.valor),novedades:d.novedades.filter(n=>+n.valor),relevos:d.relevos.filter(r=>r.desde),nota:d.nota,calc:k2,estado:k2.estado};
+    try{await docSet(idCuadre(S.fecha,c.suc,c.caja),data);S.guardados[idCuadre(S.fecha,c.suc,c.caja)]={data,actualizado_en:new Date().toISOString()};setStatus("Cuadre guardado: "+(k2.estado==="cuadra"?"cuadra":(k2.estado==="falta"?"faltan ":"sobran ")+fmt(Math.abs(k2.dif)))+".");}
+    catch(e){setStatus("No se guardó: "+(e.message||e.code),true);}
+    bt.disabled=false;
+  };
+  caj.appendChild(bt);
+  if(d.guardado)caj.appendChild(el("div","meta","Guardado "+new Date(d.guardado.en).toLocaleString("es-CO",{dateStyle:"medium",timeStyle:"short"})+(d.guardado.por?" por "+d.guardado.por:"")));
+  p.appendChild(caj);
+}
+function tablaEdit(titulo,arr,cols,nuevo,alCambiar){
+  const w=el("div");w.style.marginTop="12px";w.appendChild(el("b",null,titulo));
+  const t=el("table","edit");
+  const pinta=()=>{
+    t.replaceChildren();t.appendChild(h(`<table><tr>${cols.map(c=>`<th${c[2]==="number"?' class="n"':""}>${c[1]}</th>`).join("")}<th></th></tr></table>`).querySelector("tr"));
+    arr.forEach((r,i)=>{const tr=document.createElement("tr");
+      cols.forEach(([k,,type,opts])=>{const td=document.createElement("td");if(type==="number")td.className="n";let inp;
+        if(type==="select"){inp=document.createElement("select");opts.forEach(([v,tx])=>{const o=document.createElement("option");o.value=v;o.textContent=tx;inp.appendChild(o);});inp.value=r[k]||opts[0][0];r[k]=inp.value;}
+        else{inp=document.createElement("input");inp.type=type;if(type==="number")inp.step="50";}
+        if(type!=="select")inp.value=r[k]??"";
+        inp.oninput=inp.onchange=()=>{r[k]=type==="number"?(inp.value===""?"":+inp.value):inp.value;if(alCambiar)alCambiar();else rerenderRes();};td.appendChild(inp);tr.appendChild(td);});
+      const td=document.createElement("td");const x=el("button","link","Quitar");x.onclick=()=>{arr.splice(i,1);pinta();if(alCambiar)alCambiar();else rerenderRes();};td.appendChild(x);tr.appendChild(td);t.appendChild(tr);});
+  };
+  pinta();
+  const add=el("button","link","+ Agregar");add.onclick=()=>{arr.push(nuevo());pinta();};
+  w.append(t,add);return w;
+}
+function rerenderRes(){ // vuelve a calcular el resultado sin perder lo escrito
+  const p=$("panel");const y=window.scrollY;const foco=document.activeElement;const idx=[...p.querySelectorAll("input,select")].indexOf(foco);
+  render();const ins=[...$("panel").querySelectorAll("input,select")];if(idx>=0&&ins[idx]){ins[idx].focus();}window.scrollTo(0,y);
+}
+function tablaNovedades(d){
+  return tablaEdit("Novedades que no están en Effi (gastos, devoluciones, domicilios…)",d.novedades,[["tipo","Tipo","select",TIPOS_NOV.map(t=>[t[0],t[1]+(t[2]==="sale"?" (resta)":" (suma)")])],["detalle","Detalle","text"],["valor","Valor","number"]],()=>({tipo:"gasto",detalle:"",valor:""}));
+}
+function tablaRelevos(c,d){
+  const w=el("div");w.style.marginTop="6px";
+  w.appendChild(tablaEdit("Cambios de cajera (opcional: si contaron la plata en el relevo)",d.relevos,[["desde","Desde (hora)","time"],["cajera","Cajera","text"],["entrego","Entregó","number"]],()=>({desde:"",cajera:"",entrego:""}),()=>{}));
+  const b=el("button",null,"Calcular por cajera");b.onclick=async()=>{b.disabled=true;try{await calcTramos(c);}catch(e){setStatus("No se pudo calcular: "+(e.message||""),true);}rerenderRes();};
+  w.appendChild(b);
+  if(d.tramos&&d.tramos.length){
+    w.appendChild(h(`<table><tr><th>Cajera</th><th>Horario</th><th class="n">Efectivo según Effi</th><th class="n">Entregó</th><th class="n">Diferencia</th></tr>${d.tramos.map(t=>{const df=(+t.entrego||0)-t.ventas;return `<tr><td>${esc(t.cajera)}</td><td>${t.desde} a ${t.hasta}</td><td class="n">${fmt(t.ventas)}</td><td class="n">${fmt(+t.entrego||0)}</td><td class="n" style="color:${Math.abs(df)<=tol()?"var(--green)":"var(--red)"}">${fmt(df)}</td></tr>`;}).join("")}</table>`).firstChild);
+    w.appendChild(el("div","meta","Las novedades se cuentan en el total del día, no por cajera."));
+  }
+  return w;
+}
+
+// ---------- caja general (hoja de Jairo) ----------
+async function cargarGeneral(){
+  S.general={cargando:true};render();
+  try{
+    const id=idCuadre(S.fecha,0,0);
+    const [doc,prev]=await Promise.all([docGet(id),B.rpc("caja_cuadres",{p_desde:addDays(S.fecha,-10),p_hasta:addDays(S.fecha,-1)})]);
+    const ant=(prev||[]).find(x=>/-0-0$/.test(x.id));
+    const g=doc?JSON.parse(JSON.stringify(doc)):{recaudos:[],egresos:[],bases:[]};
+    if(!doc&&ant)g.viene=ant.data.paraSiguiente;
+    g.anterior=ant?{fecha:ant.fecha,valor:ant.data.paraSiguiente}:null;
+    S.general=g;
+    if(S.config.cajaGeneral){
+      const [suc,caja]=S.config.cajaGeneral.split(":");
+      const r=await effi({recurso:"trazabilidad_dinero",agrupar_por:"caja",limite:5,filtros:{sucursal_caja:suc,caja,fecha_hasta:S.fecha+" 23:59:59"}});
+      const fila=(r.data||[]).find(x=>x.clave===S.config.cajaGeneral);S.general.effiSaldo=fila?+fila.efectivo_caja:null;
+    }
+  }catch(e){S.general={error:e.message||e.code};}
+  render();
+}
+function totGeneral(g){
+  const s=a=>(a||[]).reduce((t,r)=>t+(+r.valor||0),0);
+  const ing=(+g.viene||0)+s(g.recaudos)+s(g.bases),egr=s(g.egresos);
+  return {ing,egr,sig:ing-egr};
+}
+function renderGeneral(p){
+  const g=S.general;
+  if(!g||g.cargando){p.appendChild(el("div","empty","Cargando la caja general…"));if(!g)cargarGeneral();return;}
+  if(g.error){p.appendChild(el("div","note warn","No se pudo cargar: "+g.error));return;}
+  p.appendChild(el("h2",null,"Caja general · "+fLarga(S.fecha)));
+  const hoja=el("div","hoja");
+  const ing=el("div","card ing");ing.appendChild(el("b",null,"Ingresos"));
+  const vw=el("div","meta");const vi=document.createElement("input");vi.type="number";vi.value=g.viene??"";vi.oninput=()=>{g.viene=vi.value===""?"":+vi.value;pintaTot();};
+  vw.append(el("span",null,"Viene del día anterior"+(g.anterior?" ("+g.anterior.fecha+": "+fmt(g.anterior.valor)+")":"")),vi);ing.appendChild(vw);
+  ing.appendChild(tablaEdit("Recaudos de las cajas",g.recaudos,[["concepto","Caja","text"],["numero","Recaudo #","text"],["valor","Valor","number"]],()=>({concepto:"",numero:"",valor:""}),pintaTot));
+  const traer=el("button",null,"Traer los recaudos de las cajas cuadradas");traer.onclick=async()=>{
+    const r=await B.rpc("caja_cuadres",{p_desde:S.fecha,p_hasta:S.fecha});let n=0;
+    (r||[]).filter(x=>!/-0-0$/.test(x.id)).forEach(x=>(x.data.recaudos||[]).forEach(rc=>{if(!g.recaudos.some(z=>z.numero&&z.numero===rc.numero&&z.concepto===x.data.nombre)){g.recaudos.push({concepto:x.data.nombre,numero:rc.numero,valor:rc.valor});n++;}}));
+    setStatus(n?n+" recaudos agregados.":"No hay recaudos nuevos en los cuadres de este día.");render();
+  };
+  ing.appendChild(traer);
+  ing.appendChild(tablaEdit("Base",g.bases,[["concepto","Concepto","text"],["valor","Valor","number"]],()=>({concepto:"Base",valor:""}),pintaTot));
+  const egr=el("div","card egr");egr.appendChild(el("b",null,"Egresos (pagos con la caja general)"));
+  egr.appendChild(tablaEdit("Conceptos",g.egresos,[["concepto","Concepto","text"],["valor","Valor","number"]],()=>({concepto:"",valor:""}),pintaTot));
+  hoja.append(ing,egr);p.appendChild(hoja);
+  const tots=el("div","totales");p.appendChild(tots);
+  const cmp=el("div");p.appendChild(cmp);
+  function pintaTot(){const t=totGeneral(g);tots.innerHTML=`<div><div class="k">Total ingresos</div><div class="v">${fmt(t.ing)}</div></div><div><div class="k">Total egresos</div><div class="v">${fmt(t.egr)}</div></div><div><div class="k">Para el siguiente día</div><div class="v">${fmt(t.sig)}</div></div>`;
+    cmp.replaceChildren();if(g.effiSaldo!=null){const df=t.sig-g.effiSaldo;cmp.appendChild(el("div","note"+(Math.abs(df)>tol()?" warn":""),`Effi dice que la caja general tiene ${fmt(g.effiSaldo)} al cierre del día. La hoja da ${fmt(t.sig)}: ${Math.abs(df)<=tol()?"coinciden":"diferencia de "+fmt(df)}.`));}}
+  pintaTot();
+  const bt=el("button","primary","Guardar caja general");bt.style.marginTop="12px";
+  bt.onclick=async()=>{bt.disabled=true;const t=totGeneral(g);const data={viene:+g.viene||0,recaudos:g.recaudos.filter(r=>+r.valor),bases:g.bases.filter(r=>+r.valor),egresos:g.egresos.filter(r=>+r.valor||r.concepto),totalIngresos:t.ing,totalEgresos:t.egr,paraSiguiente:t.sig};
+    try{await docSet(idCuadre(S.fecha,0,0),data);setStatus("Caja general guardada. Para el siguiente día: "+fmt(t.sig)+".");}catch(e){setStatus("No se guardó: "+(e.message||e.code),true);}bt.disabled=false;};
+  p.appendChild(bt);
+}
+
+// ---------- historial ----------
+async function cargarHist(desde,hasta){
+  S.hist={cargando:true,desde,hasta};render();
+  try{const r=await B.rpc("caja_cuadres",{p_desde:desde,p_hasta:hasta});S.hist={desde,hasta,filas:(r||[]).filter(x=>!/-0-0$/.test(x.id))};}catch(e){S.hist={desde,hasta,error:e.message||e.code};}
+  render();
+}
+function renderHistorial(p){
+  const H=S.hist;
+  if(!H){cargarHist(addDays(S.fecha,-30),S.fecha);return;}
+  const bar=el("div","actions");const d1=document.createElement("input");d1.type="date";d1.value=H.desde;const d2=document.createElement("input");d2.type="date";d2.value=H.hasta;
+  const b=el("button",null,"Ver");b.onclick=()=>cargarHist(d1.value,d2.value);bar.append(el("span",null,"Desde"),d1,el("span",null,"hasta"),d2,b);p.appendChild(bar);
+  if(H.cargando){p.appendChild(el("div","empty","Cargando…"));return;}
+  if(H.error){p.appendChild(el("div","note warn",H.error));return;}
+  if(!H.filas.length){p.appendChild(el("div","empty","No hay cuadres guardados en estas fechas."));return;}
+  const por={};H.filas.forEach(x=>{const k=x.data.nombre+" · "+(x.data.sede||"");const o=por[k]=por[k]||{n:0,mal:0,falta:0,sobra:0};o.n++;const c=x.data.calc||{};if(c.estado&&c.estado!=="cuadra"){o.mal++;if(c.dif<0)o.falta+=-c.dif;else o.sobra+=c.dif;}});
+  p.appendChild(el("h2",null,"Resumen por caja"));
+  p.appendChild(h(`<table><tr><th>Caja</th><th class="n">Cuadres</th><th class="n">Descuadres</th><th class="n">Faltantes</th><th class="n">Sobrantes</th></tr>${Object.entries(por).sort((a,b)=>b[1].falta-a[1].falta).map(([k,o])=>`<tr><td>${esc(k)}</td><td class="n">${o.n}</td><td class="n">${o.mal}</td><td class="n" style="color:var(--red)">${fmt(o.falta)}</td><td class="n">${fmt(o.sobra)}</td></tr>`).join("")}</table>`).firstChild);
+  p.appendChild(el("h2",null,"Cuadres"));
+  p.appendChild(h(`<table><tr><th>Día</th><th>Caja</th><th>Cajera</th><th class="n">Debía</th><th class="n">Entregó</th><th class="n">Diferencia</th></tr>${H.filas.map(x=>{const c=x.data.calc||{};return `<tr><td>${x.fecha}</td><td>${esc(x.data.nombre)}</td><td>${esc(x.data.cajeras||"")}</td><td class="n">${fmt(c.debe)}</td><td class="n">${fmt(c.entregado)}</td><td class="n" style="color:${c.estado==="cuadra"?"var(--green)":"var(--red)"}">${c.estado==="cuadra"?"Cuadra":fmt(c.dif)}</td></tr>`;}).join("")}</table>`).firstChild);
+}
+
+// ---------- ajustes ----------
+function renderAjustes(p){
+  const c=S.config;const card=el("div","card");
+  card.appendChild(el("b",null,"Ajustes del cuadre"));
+  const t=document.createElement("input");t.type="number";t.value=tol();
+  const sel=document.createElement("select");sel.appendChild(new Option("Sin elegir",""));
+  S.cajas.slice().sort((a,b)=>a.nombre_sucursal.localeCompare(b.nombre_sucursal)||a.nombre.localeCompare(b.nombre)).forEach(x=>sel.appendChild(new Option(x.nombre_sucursal+" / "+x.nombre+(x.autorizada?"":" (no autorizada)"),x.sucursal+":"+x.id)));
+  sel.value=c.cajaGeneral||"";
+  card.append(h(`<div class="meta">Diferencia que se acepta como "cuadra" (por monedas o redondeos)</div>`).firstChild,t,h(`<div class="meta" style="margin-top:10px">Caja general en Effi (para comparar la hoja de Jairo con Effi)</div>`).firstChild,sel);
+  const ocW=el("div");ocW.style.marginTop="12px";ocW.appendChild(el("div","meta","Cajas que no se cuadran (se ocultan en “Cajas del día”)"));
+  const oc=new Set(c.ocultas||[]);
+  S.cajas.filter(x=>x.autorizada).forEach(x=>{const k=x.sucursal+":"+x.id;const l=el("label");l.style.cssText="display:flex;gap:6px;align-items:center;font-size:14px";const cb=document.createElement("input");cb.type="checkbox";cb.checked=oc.has(k);cb.onchange=()=>{cb.checked?oc.add(k):oc.delete(k);};l.append(cb,x.nombre_sucursal+" / "+x.nombre);ocW.appendChild(l);});
+  card.appendChild(ocW);
+  const bt=el("button","primary","Guardar ajustes");bt.style.marginTop="12px";
+  bt.onclick=async()=>{const n={tolerancia:+t.value||0,cajaGeneral:sel.value||null,ocultas:[...oc]};try{await docSet("config",n);S.config=n;S.general=null;setStatus("Ajustes guardados.");}catch(e){setStatus("No se guardó: "+(e.message||e.code),true);}};
+  card.appendChild(bt);p.appendChild(card);
+  avisoAutorizacion(p);
+}
+
+// ---------- eventos ----------
+$("fecha").value=S.fecha;
+$("fecha").onchange=e=>{S.fecha=e.target.value;S.abierta=null;S.det=null;S.general=null;cargarDia();};
+$("sede").onchange=e=>{S.sede=e.target.value;render();};
+$("refresh").onclick=()=>{S.general=null;if(S.abierta)cargarDetalle(S.abierta);else cargarDia();};
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;render();});
+render();
+(async()=>{
+  try{B=window.parent&&window.parent.__cajaBridge;}catch(e){B=null;}
+  if(!B){setStatus("Abre esta pantalla desde el panel (menú Cuadre de cajas).",true);return;}
+  try{S.config=(await docGet("config"))||{};}catch(e){setStatus("No se pudieron leer los ajustes: "+(e.message||e.code),true);}
+  cargarDia();
+})();
+</script>
+</body>
+</html>
