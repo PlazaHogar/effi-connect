@@ -96,7 +96,7 @@ export function Sidebar({ acceso, email, ultimoSync, sociedad, sociedades, vista
       <div className="flex items-center gap-2.5 px-3 pt-5 pb-4">
         <Logo />
         <div className="min-w-0 flex-1">
-          <div className="font-display font-semibold tracking-tight leading-tight">Effi Connect</div>
+          <div className="font-display font-semibold tracking-tight leading-tight">Plaza Hogar</div>
           {soloFide ? (
             <div className="text-[11px] text-muted truncate">Fidelización</div>
           ) : sociedades ? (
@@ -169,7 +169,7 @@ export function Sidebar({ acceso, email, ultimoSync, sociedad, sociedades, vista
       <div className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 border-b border-line bg-bg/85 backdrop-blur">
         <div className="flex items-center gap-2">
           <Logo />
-          <span className="font-display font-semibold tracking-tight">Effi Connect</span>
+          <span className="font-display font-semibold tracking-tight">Plaza Hogar</span>
         </div>
         <div className="flex items-center gap-2">
           {neo ? <CambiarMovimiento /> : <CambiarTema />}

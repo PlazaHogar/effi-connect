@@ -1,15 +1,21 @@
 import type { ReactNode } from "react";
 import { COLOR_SEMAFORO, type Semaforo } from "@/lib/paises";
 
-// Logo de Effi Connect con los colores de Effi ERP: cuadro azul con las iniciales.
+// Logo de Plaza Hogar (cuadro rojo con la casa). La imagen está en public/marca.
 export function Logo({ className = "" }: { className?: string }) {
   return (
-    <span
-      className={`inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-blue font-display text-[11px] font-extrabold tracking-tight text-white ring-1 ring-tint/10 ${className}`}
-      aria-hidden
-    >
-      EC
-    </span>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src="/marca/plaza-hogar-icono.png" alt="" aria-hidden width={28} height={28}
+      className={`inline-block size-7 shrink-0 rounded-md ring-1 ring-tint/10 ${className}`} />
+  );
+}
+
+// Logo completo de Plaza Hogar (para las pantallas de entrada), sobre fondo blanco para que se vea en modo oscuro.
+export function LogoCompleto({ className = "" }: { className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src="/marca/plaza-hogar-logo.png" alt="Plaza Hogar" width={240} height={95}
+      className={`mx-auto h-auto w-60 rounded-xl bg-white p-3 ${className}`} />
   );
 }
 
