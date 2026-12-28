@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cruce de cliente</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#f7f6f6;--surface:#fff;--surface2:#f1eced;--line:#e6dfe0;--text:#1d1416;--muted:#6b5f62;
+  --green:#1e7a4c;--green-bg:#e2f2e9;--amber:#a76a0c;--amber-bg:#fbf0dc;--red:#c8102e;--red-bg:#fbe7ea;
+  --blue:#3d6fb3;--blue-bg:#e2ebf7;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#141012;--surface:#1d181a;--surface2:#262023;--line:#342b2e;--text:#f1eaec;--muted:#a8999d;
+  --green:#5fbf8b;--green-bg:#1c3328;--amber:#e2a44e;--amber-bg:#3a2d18;--red:#e23a4e;--red-bg:#3a1d22;
+  --blue:#8db2e6;--blue-bg:#1d2a3c;color-scheme:dark;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1000px;margin:0 auto;padding:18px 16px 60px}
+header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-content:space-between;padding-bottom:14px;border-bottom:2px solid var(--red)}
+h1{font-size:26px;line-height:1.1;margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);margin-top:4px;font-size:14px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+button,.btn{font:inherit;font-weight:600;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;position:relative}
+button:hover,.btn:hover{background:var(--surface2)}
+button.primary{background:var(--red);color:#fff;border-color:var(--red)}
+button:disabled{opacity:.45;cursor:not-allowed}
+select,input[type=number],input[type=date],input[type=text]{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.btn input{position:absolute;opacity:0;width:1px;height:1px}
+.status{margin:10px 0 0;font-size:13px;color:var(--muted);min-height:18px}
+.status.err{color:var(--red)}
+.liq{display:grid;grid-template-columns:1.6fr 1fr;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:16px;background:var(--surface)}
+.liq-lines{padding:6px 18px}
+.ln{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.ln:last-child{border-bottom:0}
+.ln small{color:var(--muted);font-weight:400;margin-left:6px}
+.ln b{white-space:nowrap}
+.ln.menos b::before{content:"− ";color:var(--muted)}
+.liq-total{padding:20px;display:flex;flex-direction:column;justify-content:center;background:var(--green-bg);color:var(--green)}
+.liq-total.debe{background:var(--red-bg);color:var(--red)}
+.liq-total .k{font-weight:700}
+.liq-total .v{font-size:36px;font-weight:800;line-height:1.1;margin-top:4px;font-variant-numeric:tabular-nums}
+.liq-total .s{font-size:13px;margin-top:6px;opacity:.85}
+.settings{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:14px;font-size:14px;color:var(--muted)}
+.settings label{display:flex;align-items:center;gap:8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:7px 12px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--red);color:#fff}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:18px 0 6px}
+.tabs button{border-radius:999px;white-space:nowrap;padding:8px 16px;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.tabs .n{opacity:.75;margin-left:4px}
+.list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.row{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--green);border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;gap:14px;align-items:center}
+.row.debe{border-left-color:var(--red)}
+.row.vacio{border-left-color:var(--line)}
+.row h3{margin:0;font-size:16px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px;color:var(--muted);font-size:13.5px}
+.chip{font-weight:600;padding:2px 8px;border-radius:7px;font-size:12.5px}
+.chip.g{background:var(--green-bg);color:var(--green)} .chip.r{background:var(--red-bg);color:var(--red)} .chip.b{background:var(--blue-bg);color:var(--blue)} .chip.a{background:var(--amber-bg);color:var(--amber)}
+.amt{text-align:right;flex:none}
+.amt .v{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.amt .s{font-size:13px;color:var(--muted)}
+.empty{border:1.5px dashed var(--line);border-radius:12px;padding:24px;text-align:center;color:var(--muted)}
+.addform{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:10px}
+.day{display:flex;justify-content:space-between;align-items:center;gap:6px;background:var(--surface2);border-radius:8px;padding:6px 8px;font-size:13.5px;font-variant-numeric:tabular-nums}
+.day button{border:0;padding:2px 6px;color:var(--muted);font-size:12px;background:none}
+details.month{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:12px;padding:12px 16px}
+details.month summary{cursor:pointer;display:flex;justify-content:space-between;font-weight:700;list-style:none}
+details.month summary::-webkit-details-marker{display:none}
+.note{background:var(--surface2);border-radius:12px;padding:12px 16px;color:var(--muted);font-size:14px;margin-top:12px}
+.rule .prods{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rule .prods span{background:var(--surface2);border-radius:7px;padding:3px 8px;font-size:12.5px;display:inline-flex;gap:6px;align-items:center}
+.rule .prods button{border:0;padding:0 2px;font-size:12px;color:var(--muted);background:none}
+.search{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.search input{flex:1;min-width:180px}
+.hits{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.hits button{justify-content:space-between;padding:6px 10px;font-weight:500;font-size:13.5px}
+.hits .s{color:var(--muted);font-size:12px}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:10px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+@media (max-width:720px){.liq{grid-template-columns:1fr}.actions{justify-content:flex-start}.row{flex-direction:column;align-items:flex-start}.amt{text-align:left}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 id="titulo">Cruce de cliente</h1>
+      <div class="sub" id="subt">Mercancía, descuentos y dinero entregado</div>
+    </div>
+    <div class="actions">
+      <label class="btn">Subir Excel de entregas<input id="file" type="file" accept=".xlsx,.xls"></label>
+      <button id="refresh">Actualizar Effi</button>
+      <select id="year" aria-label="Año del cruce"></select>
+    </div>
+  </header>
+  <p id="status" class="status" role="status"></p>
+
+  <section class="liq" aria-label="Liquidación del año">
+    <div class="liq-lines">
+      <div class="ln"><span>Saldo al 1 de enero</span><b id="lIni">—</b></div>
+      <div class="ln"><span>Mercancía que se llevó <small>remisiones y facturas</small></span><b id="lBruto">—</b></div>
+      <div class="ln menos"><span>Devoluciones y notas crédito</span><b id="lDev">—</b></div>
+      <div class="ln menos"><span>Descuentos especiales <small id="lReyBase"></small></span><b id="lRey">—</b></div>
+      <div class="ln menos"><span id="lGenTxt">Descuento general</span><b id="lGen">—</b></div>
+      <div class="ln menos"><span>Dinero que entregó <small id="lDias"></small></span><b id="lEnt">—</b></div>
+    </div>
+    <div class="liq-total">
+      <div class="k" id="lQuien">Saldo</div>
+      <div class="v" id="hSaldo">—</div>
+      <div class="s" id="lCorte"></div>
+    </div>
+  </section>
+
+  <div class="settings">
+    <span>Cobrar con</span>
+    <div class="seg" role="group" aria-label="Cobrar con o sin IVA">
+      <button data-iva="con" aria-pressed="true">IVA</button>
+      <button data-iva="sin" aria-pressed="false">Sin IVA (aprox.)</button>
+    </div>
+    <span>Descuento general sobre</span>
+    <div class="seg" role="group" aria-label="Sobre qué se calcula el descuento general">
+      <button data-gen="todo" aria-pressed="true">Todo</button>
+      <button data-gen="resto" aria-pressed="false">Lo que no tiene descuento especial</button>
+    </div>
+    <label>Saldo al 1 de enero <input id="saldoIni" type="number" step="1" value="0" style="width:150px"></label>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="meses" aria-selected="true">Meses<span class="n" id="nMeses"></span></button>
+    <button role="tab" data-tab="entregas" aria-selected="false">Entregas<span class="n" id="nEntregas"></span></button>
+    <button role="tab" data-tab="descuentos" aria-selected="false">Descuentos<span class="n" id="nDesc"></span></button>
+    <button role="tab" data-tab="registrar" aria-selected="false">Por registrar en Effi<span class="n" id="nRegistrar"></span></button>
+    <button role="tab" data-tab="cliente" aria-selected="false">Cliente</button>
+  </nav>
+
+  <section id="panel" aria-live="polite"></section>
+</div>
+
+<script>
+const MESES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const fmt=n=>"$"+Math.round(n||0).toLocaleString("es-CO");
+const $=id=>document.getElementById(id);
+const hoyISO=()=>{const t=new Date(Date.now()-5*3600e3);return t.toISOString().slice(0,10);};
+const state={year:+hoyISO().slice(0,4),tab:"meses",iva:"con",gen:"todo",saldoIni:0,effi:{},entregas:{},effiOk:false,reglas:[],descRes:{},cliente:null};
+let B=null;
+
+(function(){const y=$("year");for(let a=state.year;a>=2024;a--){const o=document.createElement("option");o.value=a;o.textContent="Año "+a;y.appendChild(o);}y.value=state.year;})();
+function setStatus(msg,err){const s=$("status");s.textContent=msg||"";s.className="status"+(err?" err":"");}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+const pctGen=()=>state.cliente&&state.cliente.descGeneral!=null?+state.cliente.descGeneral:5;
+
+// ---------- base de datos del panel ----------
+async function docGet(id){const r=await B.rpc("cruce_doc_get",{p_id:id});return r&&r.data?r.data:null;}
+async function docSet(id,data){await B.rpc("cruce_doc_set",{p_id:id,p_data:data});}
+async function cargarDatos(){
+  const [cli,desc,ent,cfg]=await Promise.all([docGet("cliente"),docGet("descuentos"),docGet("entregas-"+state.year),docGet("config-"+state.year)]);
+  state.cliente=cli;state.reglas=(desc&&desc.reglas)||[];state.entregas=(ent&&ent.dias)||{};
+  state.saldoIni=cfg?+cfg.saldoIni||0:0;state.iva=(cfg&&cfg.iva)||"con";state.gen=(cfg&&cfg.gen)||"todo";$("saldoIni").value=state.saldoIni;
+  pintarCliente();
+}
+function pintarCliente(){
+  const c=state.cliente;
+  $("titulo").textContent=c&&c.titulo?c.titulo:(c&&c.nombre?"Cruce "+c.nombre:"Cruce de cliente");
+  $("subt").textContent=c?[c.negocio,c.nit?"NIT "+c.nit:"",c.id?"cliente "+c.id+" en Effi":""].filter(Boolean).join(" · "):"Falta elegir el cliente (pestaña Cliente)";
+}
+async function guardarEntregas(dias){
+  try{await docSet("entregas-"+state.year,{dias,actualizado:new Date().toISOString()});state.entregas=dias;return true;}
+  catch(e){setStatus("No se guardó: "+(e.message||e.code),true);return false;}
+}
+async function guardarConfig(){try{await docSet("config-"+state.year,{saldoIni:state.saldoIni,iva:state.iva,gen:state.gen});}catch(e){setStatus("No se guardó el ajuste: "+(e.message||e.code),true);}}
+async function guardarReglas(msg){
+  try{await docSet("descuentos",{reglas:state.reglas});setStatus(msg||"Descuentos guardados.");}
+  catch(e){setStatus("No se guardó el descuento: "+(e.message||e.code),true);}
+}
+
+// ---------- Effi ----------
+async function effi(body){
+  for(let i=0;;i++){
+    try{return await B.effi(Object.assign({accion:"consultar"},body));}
+    catch(e){if(i<2&&/429|demasiad|intenta/i.test(e.message||"")){await new Promise(r=>setTimeout(r,2500));continue;}throw e;}
+  }
+}
+async function loadEffi(){
+  if(!state.cliente||!state.cliente.id){setStatus("Primero elige el cliente en la pestaña Cliente.",true);render();return;}
+  setStatus("Consultando Effi…");
+  const y=state.year, filtros={cliente:state.cliente.id,desde:y+"-01-01",hasta:y+"-12-31"};
+  const out={};
+  try{
+    for(const recurso of ["remision_v","factura_v"]){
+      const r=await effi({recurso,agrupar_por:"mes",limite:24,filtros});
+      (r.data||[]).forEach(d=>{
+        const m=String(d.clave).slice(5,7);
+        out[m]=out[m]||{rem:{total:0,sub:0,dev:0,neto:0,pdte:0,n:0},fac:{total:0,sub:0,dev:0,neto:0,pdte:0,n:0}};
+        const t=out[m][recurso==="remision_v"?"rem":"fac"];
+        t.total=+d.total||0;t.sub=+d.subtotal||0;t.dev=+d.devolucion||0;t.neto=+d.total_neto||0;t.pdte=+d.pdte_cobro||0;t.n=+d.cantidad||0;
+      });
+    }
+    state.effi=out;state.effiOk=true;render();
+    await calcDescuentos();
+    setStatus("Effi actualizado "+new Date().toLocaleString("es-CO",{dateStyle:"medium",timeStyle:"short"}));
+  }catch(e){state.effiOk=false;setStatus("No se pudo leer Effi: "+(e.message||e.code||"error"),true);}
+  render();
+}
+
+// ---------- descuentos especiales ----------
+const artCache={};
+async function idsMarca(m){
+  if(artCache["m"+m])return artCache["m"+m];
+  const s=new Set();
+  for(let p=1;p<=20;p++){
+    const r=await effi({recurso:"articulo",filtros:{marca:m},pagina:p,por_pagina:100});
+    const d=r.data||[];d.forEach(a=>s.add(String(a.id)));
+    if(d.length<100)break;
+  }
+  artCache["m"+m]=s;return s;
+}
+const norm=s=>String(s||"").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function coincide(nombre,frases){
+  const n=norm(nombre);
+  return (frases||[]).some(f=>{f=norm(f).trim();if(!f)return false;if(f[0]==="^")return n.startsWith(f.slice(1));return f.split(/\s+/).every(w=>n.includes(w));});
+}
+function addDays(iso,d){const t=new Date(iso+"T12:00:00");t.setDate(t.getDate()+d);return t.toISOString().slice(0,10);}
+async function calcDescuentos(){
+  if(!state.effiOk)return;
+  const y=state.year, ini=y+"-01-01", fin=y+"-12-31";
+  const reglas=state.reglas.filter(g=>g.activo!==false);
+  const res={};reglas.forEach(g=>res[g.id]={base:0});
+  try{
+    const marcaIds={};
+    for(const g of reglas)for(const m of (g.marcas||[]))if(!marcaIds[m])marcaIds[m]=await idsMarca(m);
+    // el año se parte en tramos según las fechas de los acuerdos; en cada tramo solo cuentan los vigentes
+    const cortes=[...new Set([ini,...reglas.map(g=>g.desde||ini),...reglas.filter(g=>g.hasta).map(g=>addDays(g.hasta,1))].filter(d=>d>=ini&&d<=fin))].sort();
+    for(let i=0;i<cortes.length;i++){
+      const d=cortes[i], h=i+1<cortes.length?addDays(cortes[i+1],-1):fin;
+      const vig=reglas.filter(g=>(g.desde||ini)<=d&&(!g.hasta||g.hasta>=h));
+      if(!vig.length)continue;
+      for(const recurso of ["remision_v","factura_v"]){
+        const r=await effi({recurso,agrupar_por:"articulo",limite:1000,filtros:{cliente:state.cliente.id,desde:d,hasta:h}});
+        (r.data||[]).forEach(row=>{
+          const id=String(row.clave);let mejor=null;
+          vig.forEach(g=>{
+            if(coincide(row.nombre,g.excluir))return;
+            const ok=(g.articulos||[]).some(a=>String(a.id)===id)||(g.marcas||[]).some(m=>marcaIds[m]&&marcaIds[m].has(id))||coincide(row.nombre,g.palabras);
+            if(!ok)return;
+            // si un producto entra en dos acuerdos: el de fecha más reciente; si empatan, el de mayor %
+            if(!mejor||(g.desde||ini)>(mejor.desde||ini)||((g.desde||ini)===(mejor.desde||ini)&&(+g.pct)>(+mejor.pct)))mejor=g;
+          });
+          if(mejor)res[mejor.id].base+=(+row.total||0);
+        });
+      }
+    }
+  }catch(e){reglas.forEach(g=>res[g.id]={error:true});setStatus("No se pudieron calcular los descuentos: "+(e.message||"error")+". Pulsa Actualizar Effi en un momento.",true);}
+  state.descRes=res;render();
+}
+
+// ---------- Excel de entregas: filas con una fecha y, en la columna siguiente, el valor ----------
+$("file").addEventListener("change",async ev=>{
+  const f=ev.target.files[0]; if(!f)return;
+  if(typeof XLSX==="undefined"){setStatus("No se pudo cargar el lector de Excel. Recarga la página.",true);return;}
+  setStatus("Leyendo "+f.name+"…");
+  try{
+    const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true});
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true});
+    const dias={};
+    rows.forEach(r=>{
+      for(let i=0;i<r.length-1;i++){
+        const a=r[i],b=r[i+1];
+        if(a instanceof Date&&typeof b==="number"){
+          const d=new Date(a.getTime()+12*3600e3);
+          const iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+          if(iso.startsWith(state.year+"-"))dias[iso]=b;
+          break;
+        }
+      }
+    });
+    const n=Object.keys(dias).length;
+    if(!n){setStatus("El archivo no tiene entregas de "+state.year+". Revisa que la fecha esté en una columna y el valor en la siguiente.",true);return;}
+    const meses=new Set(Object.keys(dias).map(k=>k.slice(0,7)));
+    const nuevo=Object.fromEntries(Object.entries(state.entregas).filter(([k])=>!meses.has(k.slice(0,7)))); // reemplaza los meses que trae el archivo
+    Object.assign(nuevo,dias);
+    if(await guardarEntregas(nuevo)){const tot=Object.values(dias).reduce((a,b)=>a+b,0);setStatus("Excel cargado: "+meses.size+" meses de "+state.year+", "+n+" días, total "+fmt(tot)+".");render();}
+  }catch(e){setStatus("No se pudo leer el Excel: "+e.message,true);}
+  ev.target.value="";
+});
+
+// ---------- cálculo ----------
+function calcular(){
+  const ent=state.entregas;
+  const entMes={};Object.entries(ent).forEach(([f,v])=>{const m=f.slice(5,7);entMes[m]=(entMes[m]||0)+(+v||0);});
+  const meses=[];let acc=state.saldoIni,L=0,E=0,D=0,Bt=0;
+  const hoy=hoyISO();const ultimo=state.year<+hoy.slice(0,4)?12:+hoy.slice(5,7);
+  for(let i=1;i<=ultimo;i++){
+    const m=String(i).padStart(2,"0");const x=state.effi[m];
+    let llevo=0,dev=0,rem=0,fac=0,bruto=0;
+    if(x){
+      const neto=t=>state.iva==="con"?t.neto:(t.total?t.sub-t.dev*(t.sub/t.total):0);
+      const dv=t=>state.iva==="con"?t.dev:(t.total?t.dev*(t.sub/t.total):0);
+      rem=neto(x.rem);fac=neto(x.fac);llevo=rem+fac;dev=dv(x.rem)+dv(x.fac);bruto=llevo+dev;
+    }
+    const pago=entMes[m]||0;acc+=llevo-pago;L+=llevo;E+=pago;D+=dev;Bt+=bruto;
+    meses.push({m,i,rem,fac,llevo,dev,pago,dif:llevo-pago,acc,docs:x?(x.rem.n+x.fac.n):0});
+  }
+  let reyDesc=0,reyBase=0;const detalle=[];
+  state.reglas.forEach(g=>{
+    const r=state.descRes[g.id];if(g.activo===false||!r||r.base==null)return;
+    const base=state.iva==="con"?r.base*1.19:r.base;const d=base*(+g.pct||0)/100;
+    reyBase+=base;reyDesc+=d;detalle.push({g,base,d});
+  });
+  const baseGen=state.gen==="resto"?Math.max(0,L-reyBase):Math.max(0,L);
+  const gen=baseGen*pctGen()/100;
+  return {meses,saldo:acc-reyDesc-gen,L,E,D,B:Bt,reyBase,reyDesc,gen,baseGen,detalle,ent};
+}
+
+// ---------- pantalla ----------
+function render(){
+  const c=calcular();const ok=state.effiOk;
+  $("lIni").textContent=fmt(state.saldoIni);
+  $("lBruto").textContent=ok?fmt(c.B):"—";
+  $("lDev").textContent=ok?fmt(c.D):"—";
+  $("lRey").textContent=ok?fmt(c.reyDesc):"—";
+  $("lGen").textContent=ok?fmt(c.gen):"—";
+  $("lGenTxt").replaceChildren("Descuento general "+pctGen()+"% ",el("small",null,state.gen==="resto"?"sobre lo que no tiene descuento especial":"sobre el total de lo que compra, adicional a los especiales"));
+  $("lReyBase").textContent=ok&&c.detalle.length?c.detalle.length+" acuerdos":"";
+  $("nDesc").textContent=state.reglas.length;
+  const dias=Object.keys(c.ent).length;
+  $("lEnt").textContent=fmt(c.E);$("lDias").textContent=dias?dias+" días":"";
+  const tot=document.querySelector(".liq-total");const quien=state.cliente&&state.cliente.nombreCorto||"el cliente";
+  if(ok){
+    $("hSaldo").textContent=fmt(Math.abs(c.saldo));
+    $("lQuien").textContent=c.saldo>0?"Saldo a favor de Plaza Hogar":(c.saldo<0?"Saldo a favor de "+quien:"Cuentas en cero");
+    $("lCorte").textContent=c.saldo>0?"Lo que debe a la fecha":(c.saldo<0?"Lo que Plaza Hogar le debe":"");
+    tot.className="liq-total"+(c.saldo>0?" debe":"");
+  }else{$("hSaldo").textContent="—";$("lQuien").textContent="Saldo";$("lCorte").textContent="Pulsa Actualizar Effi";tot.className="liq-total";}
+  $("nMeses").textContent=c.meses.length;$("nEntregas").textContent=dias;
+  $("nRegistrar").textContent=Object.keys(agrupar(c.ent)).length;
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===state.tab));
+  document.querySelectorAll(".seg button[data-iva]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.iva===state.iva));
+  document.querySelectorAll(".seg button[data-gen]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.gen===state.gen));
+  const p=$("panel");p.replaceChildren();
+  ({meses:renderMeses,entregas:renderEntregas,registrar:renderRegistrar,descuentos:renderDescuentos,cliente:renderCliente})[state.tab](p,c);
+}
+
+function renderMeses(p,c){
+  const list=el("div","list");
+  if(!state.effiOk)list.appendChild(el("div","empty","Pulsa “Actualizar Effi” para traer lo que se llevó en "+state.year+"."));
+  c.meses.slice().reverse().forEach(r=>{
+    const row=el("div","row "+(r.llevo===0&&r.pago===0?"vacio":(r.dif>0?"debe":"")));
+    const left=el("div");left.appendChild(el("h3",null,MESES[r.i-1]+" "+state.year));
+    const meta=el("div","meta");
+    meta.append(el("span","chip b","Se llevó "+fmt(r.llevo)),el("span","chip g","Entregó "+fmt(r.pago)));
+    if(r.dev)meta.appendChild(el("span","chip r","Devoluciones "+fmt(r.dev)));
+    meta.append(el("span",null,"Remisiones "+fmt(r.rem)),el("span",null,"Facturas "+fmt(r.fac)),el("span",null,r.docs+" documentos"));
+    left.appendChild(meta);
+    const right=el("div","amt");
+    right.append(el("div","v",(r.dif>0?"+":r.dif<0?"−":"")+fmt(Math.abs(r.dif))),el("div","s","Acumulado "+(r.acc>0?"debe ":"a favor ")+fmt(Math.abs(r.acc))));
+    row.append(left,right);list.appendChild(row);
+  });
+  p.appendChild(list);
+  if(state.effiOk)p.appendChild(el("div","note","Antes de descuentos. El saldo de arriba ya resta los descuentos especiales y el general del año."));
+}
+
+function renderEntregas(p,c){
+  const form=el("div","addform");
+  const fd=document.createElement("input");fd.type="date";fd.value=hoyISO();fd.setAttribute("aria-label","Fecha de la entrega");
+  const fv=document.createElement("input");fv.type="number";fv.step="1000";fv.placeholder="Valor entregado";fv.setAttribute("aria-label","Valor entregado");
+  const bt=el("button","primary","Guardar entrega");
+  bt.onclick=async()=>{
+    const v=+fv.value;if(!fd.value||!v){setStatus("Escribe la fecha y el valor de la entrega.",true);return;}
+    if(!fd.value.startsWith(state.year+"-")){setStatus("La fecha debe ser del año "+state.year+". Cambia el año arriba.",true);return;}
+    bt.disabled=true;const dias=Object.assign({},state.entregas,{[fd.value]:v});
+    if(await guardarEntregas(dias)){setStatus("Entrega del "+fd.value+" guardada: "+fmt(v)+".");render();}bt.disabled=false;
+  };
+  form.append(el("span",null,"Nueva entrega"),fd,fv,bt);p.appendChild(form);
+  const list=el("div","list");
+  const porMes={};Object.entries(c.ent).forEach(([f,v])=>{(porMes[f.slice(0,7)]=porMes[f.slice(0,7)]||[]).push([f,+v||0]);});
+  const meses=Object.keys(porMes).sort().reverse();
+  if(!meses.length)list.appendChild(el("div","empty","Aún no hay entregas de "+state.year+". Sube el Excel o agrega una entrega."));
+  meses.forEach(m=>{
+    const det=document.createElement("details");det.className="month";
+    const sum=document.createElement("summary");const tot=porMes[m].reduce((s,x)=>s+x[1],0);
+    sum.append(el("span",null,MESES[+m.slice(5)-1]+" · "+porMes[m].length+" días"),el("span",null,fmt(tot)));det.appendChild(sum);
+    const g=el("div","days");
+    porMes[m].sort().forEach(([f,v])=>{
+      const d=el("div","day");d.append(el("span",null,f.slice(8)+" "+MESES[+m.slice(5)-1].slice(0,3)),el("strong",null,fmt(v)));
+      const x=el("button",null,"Quitar");x.setAttribute("aria-label","Quitar entrega del "+f);
+      x.onclick=async()=>{if(x.dataset.ok!=="1"){x.dataset.ok="1";x.textContent="¿Seguro?";setTimeout(()=>{x.dataset.ok="";x.textContent="Quitar";},4000);return;}
+        const dias=Object.assign({},state.entregas);delete dias[f];if(await guardarEntregas(dias)){setStatus("Entrega del "+f+" quitada.");render();}};
+      d.appendChild(x);g.appendChild(d);
+    });
+    det.appendChild(g);list.appendChild(det);
+  });
+  p.appendChild(list);
+}
+
+function renderDescuentos(p,c){
+  p.appendChild(el("div","note","Acuerdos de precio especial. Cada descuento se calcula sobre lo que se llevó de esos productos desde la fecha indicada, "+(state.iva==="con"?"con IVA":"sin IVA")+", y se resta en la liquidación. Si un producto entra en dos acuerdos, cuenta el más reciente: ningún producto se descuenta dos veces. Si un descuento cambia, ponle fecha final al viejo y crea uno nuevo."));
+  p.appendChild(formNuevo());
+  const list=el("div","list");
+  const fecha=d=>d?d.slice(8)+"/"+d.slice(5,7)+"/"+d.slice(0,4):"inicio del año";
+  state.reglas.slice().sort((a,b)=>(a.desde||"").localeCompare(b.desde||"")||a.nombre.localeCompare(b.nombre)).forEach(g=>{
+    const row=el("div","row rule");row.style.alignItems="flex-start";if(g.hasta&&g.hasta<hoyISO())row.classList.add("vacio");
+    const left=el("div");left.style.flex="1";
+    left.appendChild(el("h3",null,g.nombre+" · "+g.pct+"%"));
+    const meta=el("div","meta");meta.append(el("span","chip r","Desde "+fecha(g.desde)));
+    if(g.hasta)meta.append(el("span","chip a","Hasta "+fecha(g.hasta)));
+    (g.marcasNombres||[]).forEach(m=>meta.append(el("span","chip b","Marca "+m)));
+    (g.palabras||[]).forEach(w=>meta.append(el("span","chip g","Nombre: "+w.replace("^",""))));
+    (g.excluir||[]).forEach(w=>meta.append(el("span",null,"Sin: "+w)));
+    if(g.nota)meta.append(el("span",null,g.nota));
+    left.appendChild(meta);
+    const pr=el("div","prods");
+    (g.articulos||[]).forEach(a=>{const s=el("span",null,a.nombre);const x=el("button",null,"✕");x.setAttribute("aria-label","Quitar "+a.nombre);x.onclick=()=>{g.articulos=g.articulos.filter(z=>z.id!==a.id);guardarReglas("Producto quitado de "+g.nombre+".");render();calcDescuentos();};s.appendChild(x);pr.appendChild(s);});
+    left.appendChild(pr);
+    const sb=el("div","search");const inp=document.createElement("input");inp.type="text";inp.placeholder="Buscar producto en Effi para agregar";inp.setAttribute("aria-label","Buscar producto para "+g.nombre);
+    const bb=el("button",null,"Buscar");const hits=el("div","hits");
+    const fin=document.createElement("input");fin.type="date";fin.value=g.hasta||"";fin.setAttribute("aria-label","Fecha final de "+g.nombre);fin.title="Fecha final (vacío = sigue vigente)";
+    fin.onchange=()=>{if(fin.value)g.hasta=fin.value;else delete g.hasta;guardarReglas("Fecha final de "+g.nombre+(fin.value?": "+fecha(fin.value):" quitada")+".");render();calcDescuentos();};
+    bb.onclick=async()=>{
+      if(!inp.value.trim())return;bb.disabled=true;hits.replaceChildren(el("span","s","Buscando…"));
+      try{
+        const r=await effi({recurso:"articulo",filtros:{descripcion:inp.value.trim()},por_pagina:20});
+        const data=r.data||[];hits.replaceChildren();
+        if(!data.length)hits.appendChild(el("span","s","No hay productos con ese nombre."));
+        data.forEach(a=>{const b=el("button",null,a.descripcion);b.appendChild(el("span","s",a.nombre_marca||""));
+          b.onclick=()=>{g.articulos=g.articulos||[];if(!g.articulos.some(z=>z.id===String(a.id)))g.articulos.push({id:String(a.id),nombre:a.descripcion});hits.replaceChildren();inp.value="";guardarReglas("Producto agregado a "+g.nombre+".");render();calcDescuentos();};hits.appendChild(b);});
+      }catch(e){hits.replaceChildren(el("span","s","No se pudo buscar: "+(e.message||"error")));}
+      bb.disabled=false;
+    };
+    const lf=el("label",null,"Hasta ");lf.style.cssText="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)";lf.appendChild(fin);
+    sb.append(inp,bb,lf);left.append(sb,hits);
+    const right=el("div","amt");const d=(c.detalle.find(x=>x.g.id===g.id)||{});const r=state.descRes[g.id]||{};
+    right.append(el("div","v",r.error?"—":fmt(d.d||0)),el("div","s",r.error?"No se pudo calcular":"sobre "+fmt(d.base||0)));
+    const del=el("button",null,"Borrar");del.style.marginTop="8px";
+    del.onclick=()=>{if(del.dataset.ok!=="1"){del.dataset.ok="1";del.textContent="¿Seguro?";setTimeout(()=>{del.dataset.ok="";del.textContent="Borrar";},4000);return;}
+      state.reglas=state.reglas.filter(z=>z.id!==g.id);guardarReglas("Descuento borrado: "+g.nombre+".");render();calcDescuentos();};
+    right.appendChild(del);
+    row.append(left,right);list.appendChild(row);
+  });
+  if(!state.reglas.length)list.appendChild(el("div","empty","No hay descuentos registrados."));
+  p.appendChild(list);
+}
+function formNuevo(){
+  const det=document.createElement("details");det.className="month";det.style.marginTop="12px";
+  const sum=document.createElement("summary");sum.append(el("span",null,"+ Nuevo descuento"));det.appendChild(sum);
+  const f=el("div","form");
+  const campo=(t,type,ph)=>{const l=el("label",null,t);const i=document.createElement("input");i.type=type;if(ph)i.placeholder=ph;l.appendChild(i);f.appendChild(l);return i;};
+  const nom=campo("Nombre","text","Ej.: Ollas Imusa"),pct=campo("Porcentaje","number","10"),des=campo("Desde","date"),has=campo("Hasta (opcional)","date");
+  const pal=campo("Palabras del nombre (separadas por coma)","text","Ej.: OLLA IMUSA, CALDERO"),exc=campo("Sin estas palabras (opcional)","text","Ej.: ELECTRICA");
+  const mar=campo("Ids de marca en Effi (opcional)","text","Ej.: 57, 26");
+  const bt=el("button","primary","Guardar descuento");bt.style.marginTop="10px";
+  bt.onclick=()=>{
+    const lista=s=>s.split(",").map(x=>x.trim()).filter(Boolean);
+    if(!nom.value.trim()||!(+pct.value>0)||!des.value){setStatus("Escribe el nombre, el porcentaje y la fecha de inicio.",true);return;}
+    const id=norm(nom.value).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+des.value;
+    const g={id,nombre:nom.value.trim(),pct:+pct.value,desde:des.value,palabras:lista(pal.value),excluir:lista(exc.value),marcas:lista(mar.value).map(Number).filter(Boolean),articulos:[]};
+    if(has.value)g.hasta=has.value;
+    state.reglas=state.reglas.filter(z=>z.id!==id).concat([g]);
+    guardarReglas("Descuento guardado: "+g.nombre+". Puedes agregarle productos uno a uno con el buscador.");render();calcDescuentos();
+  };
+  det.append(f,bt);return det;
+}
+
+let agrupacion="mes";
+function agrupar(ent){const g={};Object.entries(ent).forEach(([f,v])=>{if(!+v)return;const k=agrupacion==="dia"?f:f.slice(0,7);g[k]=(g[k]||0)+(+v);});return g;}
+function renderRegistrar(p,c){
+  const bar=el("div","settings");bar.appendChild(el("span",null,"Agrupar pagos por"));
+  const seg=el("div","seg");
+  [["dia","Día"],["mes","Mes"]].forEach(([k,t])=>{const b=el("button",null,t);b.setAttribute("aria-pressed",agrupacion===k);b.onclick=()=>{agrupacion=k;render();};seg.appendChild(b);});
+  bar.appendChild(seg);p.appendChild(bar);
+  const g=agrupar(c.ent);const keys=Object.keys(g).sort();
+  const list=el("div","list");
+  if(!keys.length)list.appendChild(el("div","empty","No hay entregas para registrar."));
+  keys.forEach(k=>{
+    const row=el("div","row");const left=el("div");
+    left.appendChild(el("h3",null,k.length===7?MESES[+k.slice(5)-1]+" "+k.slice(0,4):k));
+    const meta=el("div","meta");meta.append(el("span","chip g","Efectivo"),el("span",null,(state.cliente&&state.cliente.caja)||"Caja por definir"),el("span",null,"Abona a remisiones y facturas más antiguas"));
+    left.appendChild(meta);
+    const right=el("div","amt");right.append(el("div","v",fmt(g[k])),el("div","s","Por registrar"));
+    row.append(left,right);list.appendChild(row);
+  });
+  p.appendChild(list);
+  p.appendChild(el("div","note","Estos son los comprobantes de ingreso en efectivo que se crearían en Effi. El botón se activa después de hacer el primer comprobante de prueba y revisarlo en Effi."));
+  const b=el("button","primary","Registrar en Effi");b.disabled=true;b.style.marginTop="12px";p.appendChild(b);
+}
+
+function renderCliente(p){
+  const c=state.cliente||{};
+  p.appendChild(el("div","note","Datos del cliente con el que se hace el cruce. Se guardan en la base de datos del panel."));
+  const f=el("div","form");
+  const campo=(t,k,type)=>{const l=el("label",null,t);const i=document.createElement("input");i.type=type||"text";i.value=c[k]!=null?c[k]:"";i.dataset.k=k;l.appendChild(i);f.appendChild(l);return i;};
+  const ins=[campo("Id del cliente en Effi","id","number"),campo("Nombre completo","nombre"),campo("Nombre corto (para “Saldo a favor de…”)","nombreCorto"),campo("Negocio","negocio"),campo("NIT","nit"),campo("Descuento general (%)","descGeneral","number"),campo("Caja para los pagos","caja")];
+  const bt=el("button","primary","Guardar cliente");bt.style.marginTop="10px";
+  bt.onclick=async()=>{
+    const d=Object.assign({},state.cliente||{});ins.forEach(i=>{const v=i.value.trim();if(v==="")delete d[i.dataset.k];else d[i.dataset.k]=i.type==="number"?+v:v;});
+    if(!d.id){setStatus("Escribe el id del cliente en Effi.",true);return;}
+    try{await docSet("cliente",d);state.cliente=d;pintarCliente();setStatus("Cliente guardado.");state.effi={};state.effiOk=false;render();loadEffi();}catch(e){setStatus("No se guardó: "+(e.message||e.code),true);}
+  };
+  p.append(f,bt);
+}
+
+// ---------- eventos ----------
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab;render();});
+document.querySelectorAll(".seg button[data-iva]").forEach(b=>b.onclick=()=>{state.iva=b.dataset.iva;render();guardarConfig();});
+document.querySelectorAll(".seg button[data-gen]").forEach(b=>b.onclick=()=>{state.gen=b.dataset.gen;render();guardarConfig();});
+$("saldoIni").addEventListener("change",e=>{state.saldoIni=+e.target.value||0;render();guardarConfig();});
+$("refresh").onclick=()=>loadEffi();
+$("year").onchange=async e=>{state.year=+e.target.value;state.effi={};state.effiOk=false;state.descRes={};try{await cargarDatos();}catch(err){setStatus("No se pudieron leer los datos: "+(err.message||err.code),true);}render();loadEffi();};
+
+render();
+(async()=>{
+  B=window.parent&&window.parent.__cruceBridge;
+  if(!B){setStatus("Abre esta pantalla desde el panel (menú Cruce de cliente).",true);return;}
+  try{await cargarDatos();}catch(e){setStatus("No se pudieron leer los datos: "+(e.message||e.code),true);return;}
+  if(!state.cliente){state.tab="cliente";render();setStatus("Elige el cliente para empezar.");return;}
+  render();loadEffi();
+})();
+</script>
+</body>
+</html>
