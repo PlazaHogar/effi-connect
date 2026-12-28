@@ -987,12 +987,12 @@ function filtered(rows){
 /* ---------- navegación ---------- */
 const TABS = [
   ['menu','Inicio','<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'],
-  ['inicio','Este pago','<path d="M3 12h4l3 8 4-16 3 8h4"/>'],
-  ['empleados','Empleados','<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>'],
-  ['calendario','Calendario','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h2M11 14h2M14.5 14h2M7.5 17.5h2M11 17.5h2"/>'],
-  ['lote','Para Effi','<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>'],
+  ['inicio','Pago de la quincena','<path d="M3 12h4l3 8 4-16 3 8h4"/>'],
+  ['empleados','Personas','<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>'],
+  ['calendario','Marcaciones','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h2M11 14h2M14.5 14h2M7.5 17.5h2M11 17.5h2"/>'],
+  ['lote','Enviar a Effi','<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>'],
   ['primas','Prestaciones','<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M12 7v13M3 12h18M12 7c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/>'],
-  ['ajustes','Ajustes','<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>']
+  ['ajustes','Configuración','<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>']
 ];
 function renderNav(pend){
   $('#nav').innerHTML = TABS.map(([id,label,ic]) =>
@@ -1017,7 +1017,7 @@ function renderStatus(R){
     `<span><i class="${S.db?'ok':'warn'}"></i>${S.db?'Datos guardados y compartidos':'Datos solo en este navegador'}</span>`,
     `<span><i class="${con.size===3?'ok':con.size?'warn':''}"></i>Huellero: ${con.size} de 3 sedes</span>`,
     `<span><i class="${S.lote&&S.lote.novedadesListas?'ok':''}"></i>Novedades: ${S.lote&&S.lote.novedadesListas?'completas':'por confirmar'}</span>`,
-    `<span><i class="${st==='borrador'?'':'ok'}"></i>Lote: ${st==='borrador'?'en preparación':st==='aprobado'?'aprobado, pendiente de cargar':'cargado en Effi'}</span>`
+    `<span><i class="${st==='borrador'?'':'ok'}"></i>Pago: ${st==='borrador'?'en revisión':st==='aprobado'?'aprobado, falta enviarlo a Effi':'cargado en Effi'}</span>`
   ].join('') + `<span class="brandline"><b>${esc(EMPRESA.nombre || 'Effi Connect')}</b>${EMPRESA.nit ? ' · NIT ' + esc(EMPRESA.nit) : ''} · Módulo de nómina</span>`;
 }
 
@@ -1040,7 +1040,7 @@ function render(){
   else if (S.tab==='primas') v.innerHTML = viewPrimas();
   else if (S.tab==='ajustes') v.innerHTML = viewAjustes();
   else if (S.tab==='auditoria') viewAuditoria(v);
-  const SECINFO = { menu:[EMPRESA.nombre || 'Nómina','Módulo de nómina','Elige la sección a la que quieres entrar.'], inicio:['Liquidación','Este pago','Novedades, huellero, revisión y aprobación del pago.'], empleados:['Personal','Empleados','Horas, saldo y extras de cada persona en este pago.'], calendario:['Asistencia','Calendario','Las marcaciones día por día, con extras y faltantes.'], lote:['Envío a Effi','Para Effi','Conceptos, novedades, ausencias y deducciones que se cargan a Effi.'], primas:['Prestaciones sociales','Prestaciones','Prima, cesantías, intereses a las cesantías, vacaciones y liquidaciones finales, comparadas con Effi.'], ajustes:['Configuración','Ajustes','Reglas de cálculo, empleados, festivos y deducciones.'], auditoria:['Configuración','Historial','Registro de cambios del módulo.'] };
+  const SECINFO = { menu:[EMPRESA.nombre || 'Nómina','Nómina','¿Qué quieres hacer hoy? Abre el pago de la quincena o una de las secciones.'], inicio:['Paso a paso','Pago de la quincena','Sigue los 4 pasos en orden: novedades, huellero, revisar y aprobar.'], empleados:['Cada persona','Personas','Horas trabajadas, horas de más o de menos y extras de cada persona en este pago.'], calendario:['Día por día','Marcaciones','Las marcaciones de cada persona, día por día, con extras y faltantes.'], lote:['Último paso','Enviar a Effi','Lo que se va a cargar en Effi: horas extra, recargos, novedades, ausencias y descuentos.'], primas:['Una o dos veces al año','Prestaciones','Prima, cesantías, intereses, vacaciones y liquidaciones de quienes se retiran.'], ajustes:['Para cambiar reglas','Configuración','Reglas de cálculo, personas, festivos y descuentos fijos.'], auditoria:['Configuración','Historial','Quién cambió qué y cuándo.'] };
   const si = SECINFO[S.tab], tab = TABS.find(t => t[0] === (S.tab === 'auditoria' ? 'ajustes' : S.tab));
   if (si && S.ready && v.firstChild) { const h = document.createElement('div'); h.className = 'sechead'; h.innerHTML = `<div class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${tab?tab[2]:''}</svg></div><div class="st"><div class="eb">${si[0]}</div><h1>${si[1]}</h1><p>${si[2]}</p></div>`; v.prepend(h); }
   if (S.openEmp) renderDrawer(R);
@@ -1102,7 +1102,7 @@ function bloqueos(R){
   let sm = 0; for (const r of act) { if (r.e.nm) continue; for (const w of r.weeks) for (const d of w.days) if (diaSinNovedad(r, w, d)) sm++; }
   if (sm) out.push(plural(sm, 'día sin marcar', 'días sin marcar') + ' sin novedad registrada.');
   const nuevos = emps().filter(e => e.nuevo && !(S.cfgDoc.extras && e.id in S.cfgDoc.extras));
-  if (nuevos.length) out.push('Falta decidir si ' + nuevos.map(e => e.n).join(', ') + ' recibe horas extras (Ajustes).');
+  if (nuevos.length) out.push('Falta decidir si ' + nuevos.map(e => e.n).join(', ') + ' recibe horas extras (Configuración).');
   const sinMarca = act.filter(r => r.x && !r.e.nm && r.faltan === r.ndays);
   if (sinMarca.length) out.push('Sin ningún registro en el huellero: ' + sinMarca.map(r => r.e.n).join(', ') + '. Revisa que esté inscrito o registra sus días.');
   return out;
@@ -1113,6 +1113,17 @@ function panelLegal(R){
   if (!L.length) return '';
   return `<section class="panel" style="border-left:4px solid var(--bad);margin-bottom:14px"><div class="panel-h"><div class="grow"><h2>⚖️ Revisión legal de este pago</h2><p>Lo trabajado se paga completo; estos casos pasan los límites de la ley laboral y hay que corregirlos en los horarios.</p></div></div>
     <div class="scroll"><table><thead><tr><th>Empleado</th><th>Qué pasa</th></tr></thead><tbody>${L.map(r => `<tr><td class="who"><b>${esc(r.e.n)}</b><span>${esc(r.e.id)} · ${esc(cap(r.e.s))}</span></td><td class="small">${r.legal.map(esc).join('<br>')}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+// Inicio: lo que falta, en palabras sencillas, para el pago abierto y las prestaciones.
+function queFalta(R, pendL){
+  const st = (S.lote && S.lote.estado) || 'borrador', F = [];
+  if (st === 'borrador') { try { bloqueos(R).forEach(x => F.push(esc(x))); } catch (e) {} }
+  else if (st === 'aprobado') F.push('El pago está aprobado: falta <b>enviarlo a Effi</b> (paso 4).');
+  const leg = R.rows.filter(r => r.legal && r.legal.length).length;
+  if (leg) F.push(`${plural(leg, 'persona pasa', 'personas pasan')} los límites legales de horas extra o de horario: míralo en el paso 3.`);
+  if (pendL && pendL.length) F.push(`Liquidación final sin cargar en Effi: <b>${pendL.map(r => esc(r.nombre)).join(', ')}</b>.`);
+  const ok = !F.length;
+  return `<section class="panel" style="border-left:4px solid var(${ok ? '--ok' : '--brand'});margin-bottom:14px"><div class="panel-h"><div class="grow"><h2>${ok ? '✅ Todo al día' : '📋 ¿Qué falta?'}</h2><p>${ok ? (st === 'cargado' ? 'El pago abierto ya está cargado en Effi.' : 'No hay nada pendiente en el pago abierto.') : 'Lo pendiente del pago abierto, en orden.'}</p></div>${!ok && st !== 'cargado' ? '<button class="btn primary" data-tab="inicio">Ir al pago</button>' : ''}</div>${ok ? '' : `<div class="panel-b"><ol class="steps">${F.map(x => `<li>${x}</li>`).join('')}</ol></div>`}</section>`;
 }
 function alertasLegales(){
   const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Bogota' }), y = +hoy.slice(0, 4), A = [];
@@ -1157,7 +1168,7 @@ function viewInicio(R){
       <p>${!hayDatos ? 'Se activa al cargar el huellero.' : pend || sinMarcarN ? `<b>${plural(pend + sinMarcarN,'día','días')} por revisar.</b> Marcaciones incompletas y días sin marcar sin novedad.` : 'Todo revisado.'}</p></div></li>`;
   const blq = bloqueos(R);
   const step4 = `<li class="${cls(3)}">${num(3)}<div><h3>Aprobar y enviar a Effi</h3>
-      <p>${st === 'cargado' ? `Cargado${S.lote.cargadoEn?' el '+when(S.lote.cargadoEn):''}. Ya puedes liquidar en Effi.` : st === 'aprobado' ? `Aprobado. Ve a <b>Para Effi</b> y pulsa <b>Cargar en Effi</b>.` : personas ? `Listo para aprobar cuando termines de revisar.` : 'Todavía no hay horas extra.'}</p>
+      <p>${st === 'cargado' ? `Cargado${S.lote.cargadoEn?' el '+when(S.lote.cargadoEn):''}. Ya puedes liquidar en Effi.` : st === 'aprobado' ? `Aprobado. Ve a <b>Enviar a Effi</b> y pulsa <b>Cargar en Effi</b>.` : personas ? `Listo para aprobar cuando termines de revisar.` : 'Todavía no hay horas extra.'}</p>
       ${st==='borrador'&&blq.length?`<p style="color:var(--bad)"><b>No se puede aprobar todavía:</b> ${blq.map(esc).join(' ')}</p>`:''}
       <div class="sact"><button class="btn sm" data-tab="lote">Ver detalle</button>${st==='borrador'?`<button class="btn sm ${cur===3?'primary':''}" data-act="approve" ${(personas||manuales().length)&&!blq.length?'':'disabled'}>Aprobar</button>`:st==='aprobado'?`<button class="btn sm" data-act="reopen">Deshacer</button>`:''}</div></div></li>`;
   const nDone = done.filter(Boolean).length;
@@ -1189,8 +1200,8 @@ function viewInicio(R){
   }
   for (const r of act.filter(r => r.x && !r.e.nm && r.faltan === r.ndays && matchQ(r.e.n, r.e.id))) rowsN.push(`<tr><td><b>${esc(r.e.n)}</b></td><td><span class="pill warn">No aparece en el huellero</span></td><td class="small muted">No tiene ningún registro en los huelleros cargados. Verifica que esté inscrito en el huellero de su sede y que se haya cargado ese archivo.</td><td class="n"><button class="btn sm" data-emp="${esc(r.e.id)}">Ver</button></td></tr>`);
   for (const r of R.rows.filter(r => r.x && r.saldo < -60 && r.faltan === 0 && matchQ(r.e.n, r.e.id))) rowsN.push(`<tr><td><b>${esc(r.e.n)}</b></td><td><span class="pill bad">Le faltan ${hm(-r.saldo)} h</span></td><td class="small muted">Si tuvo un permiso o una ausencia, regístralo.</td><td class="n"><button class="btn sm" data-emp="${esc(r.e.id)}">Ver</button></td></tr>`);
-  for (const [id,n] of Object.entries(R.desconocidos).filter(([id,n]) => matchQ(n, id))) rowsN.push(`<tr><td><b>${esc(n||'Sin nombre')}</b> <span class="small muted">${esc(id)}</span></td><td><span class="pill info">Cédula desconocida</span></td><td class="small muted">Está en el huellero pero no en la lista. No se liquida.</td><td class="n"><button class="btn sm" data-tab="ajustes">Ajustes</button></td></tr>`);
-  for (const e of emps().filter(e => e.nuevo && !(S.cfgDoc.extras && e.id in S.cfgDoc.extras) && matchQ(e.n, e.id))) rowsN.push(`<tr><td><b>${esc(e.n)}</b></td><td><span class="pill info">Nuevo en Effi</span></td><td class="small muted">Por ahora no recibe horas extras.</td><td class="n"><button class="btn sm" data-tab="ajustes">Ajustes</button></td></tr>`);
+  for (const [id,n] of Object.entries(R.desconocidos).filter(([id,n]) => matchQ(n, id))) rowsN.push(`<tr><td><b>${esc(n||'Sin nombre')}</b> <span class="small muted">${esc(id)}</span></td><td><span class="pill info">Cédula desconocida</span></td><td class="small muted">Está en el huellero pero no en la lista. No se liquida.</td><td class="n"><button class="btn sm" data-tab="ajustes">Configuración</button></td></tr>`);
+  for (const e of emps().filter(e => e.nuevo && !(S.cfgDoc.extras && e.id in S.cfgDoc.extras) && matchQ(e.n, e.id))) rowsN.push(`<tr><td><b>${esc(e.n)}</b></td><td><span class="pill info">Nuevo en Effi</span></td><td class="small muted">Por ahora no recibe horas extras.</td><td class="n"><button class="btn sm" data-tab="ajustes">Configuración</button></td></tr>`);
   const c = cfg();
   return qBar(rowsP.length) + panelLegal(R) + `<div class="layout2">
     <aside class="card"><div class="card-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg><h2>Proceso de liquidación</h2></div>
@@ -1288,8 +1299,8 @@ function viewCalendario(R){
   let head = '<th class="namec">Empleado</th>';
   info.groups.forEach((g,wi) => { for (const d of g.dates){ const t = D(d), df = t.getUTCDay()===0||fest.has(d);
     head += `<th class="${df?'dfh':''}">${DIAS[t.getUTCDay()]}<br><span class="num">${t.getUTCDate()}</span>${fest.has(d)?'<br>fest.':''}</th>`; }
-    head += `<th class="wk">Saldo<br>sem. ${wi+1}</th>`; });
-  head += `<th class="wk">Saldo<br>quincena</th>`;
+    head += `<th class="wk">De más o<br>de menos sem. ${wi+1}</th>`; });
+  head += `<th class="wk">De más o de<br>menos quincena</th>`;
   const body = rows.map(r => {
     let tds = `<td class="namec"><b>${esc(r.e.n)}</b><span>${esc(cap(r.e.s))}${!r.x?(r.e.ap?', aprendiz':', sin extras'):''}</span></td>`;
     r.weeks.forEach(w => {
@@ -1302,7 +1313,7 @@ function viewCalendario(R){
     return `<tr>${tds}</tr>`;
   }).join('');
   return qb + `<section class="panel">
-    <div class="panel-h"><div class="grow"><h2>Calendario del pago</h2><p>Horas por día, saldo de cada semana como referencia y saldo de la quincena, que es el que define las extras. Toca un día para revisarlo.</p></div><div class="rbsearch" style="margin-left:0;min-width:220px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="qCal" type="search" placeholder="Filtrar por nombre o cédula" aria-label="Filtrar el calendario por nombre o cédula" autocomplete="off" value="${esc(S.q)}"></div>${segSede()}${segGrupo()}<button class="btn sm" data-act="pausasxls">Informe de alimentación (Excel)</button></div>
+    <div class="panel-h"><div class="grow"><h2>Marcaciones del pago</h2><p>Horas por día, saldo de cada semana como referencia y saldo de la quincena, que es el que define las extras. Toca un día para revisarlo.</p></div><div class="rbsearch" style="margin-left:0;min-width:220px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="qCal" type="search" placeholder="Filtrar por nombre o cédula" aria-label="Filtrar el calendario por nombre o cédula" autocomplete="off" value="${esc(S.q)}"></div>${segSede()}${segGrupo()}<button class="btn sm" data-act="pausasxls">Informe de alimentación (Excel)</button></div>
     <div class="scroll"><table class="cal"><thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${days.length+info.weeks.length+2}"><div class="empty"><b>Nadie coincide con el filtro</b></div></td></tr>`}</tbody></table></div>
     <div class="legend">
       <span><i style="background:var(--surface2);box-shadow:inset 0 0 0 1px var(--line)"></i>Día trabajado</span>
@@ -1444,14 +1455,14 @@ function viewLote(R){
   const opts = emps().filter(e=>!e.ap).map(e=>`<option value="${esc(e.id)}" ${unico.length===1&&unico[0].id===e.id?'selected':''}>${esc(e.n)}</option>`).join('');
   const copts = [[37,'Bonificación o comisión'],[57,'Deducción: adelanto de nómina'],[67,'Deducción: compras para descontar en nómina'],[67,'Deducción: daños'],[67,'Deducción: parqueadero'],[67,'Otra deducción'],[66,'Deuda con la empresa'],[18,null],[19,null],[22,null],[77,null],[78,null],[79,null],[80,null]].map(([k,l],i)=>`<option value="${k}" data-det="${esc(l&&l.startsWith('Deducción: ')?l.slice(11):'')}">${k} · ${esc(l||CONC[k].n)}</option>`).join('');
   let banner = '';
-  if (st === 'aprobado') banner = `<div class="notice ok"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 5 5 9-10"/></svg><div><p><b>Lote aprobado ${S.lote.aprobadoEn?'el '+new Date(S.lote.aprobadoEn).toLocaleString('es-CO',{dateStyle:'medium',timeStyle:'short'}):''}.</b> Revisa los conceptos y cárgalos en Effi con el botón. Effi los deja en estado Pendiente para liquidar la nómina.</p><p style="margin-top:8px">${S.confirmCarga ? `<button class="btn primary sm" data-act="cargarEffi2" ${S.cargandoEffi?'disabled':''}>${S.cargandoEffi?'Cargando…':'Confirmar: cargar ' + plural((S.lote.filas||[]).length,'concepto','conceptos') + ' en Effi'}</button> <button class="btn sm" data-act="cargarEffiNo" ${S.cargandoEffi?'disabled':''}>Cancelar</button>` : `<button class="btn primary sm" data-act="cargarEffi">Cargar en Effi</button>`}</p>${S.cargaErr ? `<p class="small" style="color:var(--bad)">${esc(S.cargaErr)}</p>` : ''}</p><p class="small">Si cambias algo después de aprobar, el lote vuelve a borrador y hay que aprobarlo de nuevo.</p></div></div>`;
-  else if (st === 'cargado') banner = `<div class="notice ok"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 5 5 9-10"/></svg><div><p><b>Lote cargado en Effi${S.lote.cargadoEn?' el '+new Date(S.lote.cargadoEn).toLocaleString('es-CO',{dateStyle:'medium',timeStyle:'short'}):''}.</b> Los conceptos quedaron en estado Pendiente en Effi, listos para liquidar la nómina.</p></div></div>`;
+  if (st === 'aprobado') banner = `<div class="notice ok"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 5 5 9-10"/></svg><div><p><b>Pago aprobado ${S.lote.aprobadoEn?'el '+new Date(S.lote.aprobadoEn).toLocaleString('es-CO',{dateStyle:'medium',timeStyle:'short'}):''}.</b> Revisa los conceptos y cárgalos en Effi con el botón. Effi los deja en estado Pendiente para liquidar la nómina.</p><p style="margin-top:8px">${S.confirmCarga ? `<button class="btn primary sm" data-act="cargarEffi2" ${S.cargandoEffi?'disabled':''}>${S.cargandoEffi?'Cargando…':'Confirmar: cargar ' + plural((S.lote.filas||[]).length,'concepto','conceptos') + ' en Effi'}</button> <button class="btn sm" data-act="cargarEffiNo" ${S.cargandoEffi?'disabled':''}>Cancelar</button>` : `<button class="btn primary sm" data-act="cargarEffi">Cargar en Effi</button>`}</p>${S.cargaErr ? `<p class="small" style="color:var(--bad)">${esc(S.cargaErr)}</p>` : ''}</p><p class="small">Si cambias algo después de aprobar, el pago vuelve a revisión y hay que aprobarlo de nuevo.</p></div></div>`;
+  else if (st === 'cargado') banner = `<div class="notice ok"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 5 5 9-10"/></svg><div><p><b>Pago cargado en Effi${S.lote.cargadoEn?' el '+new Date(S.lote.cargadoEn).toLocaleString('es-CO',{dateStyle:'medium',timeStyle:'short'}):''}.</b> Los conceptos quedaron en estado Pendiente en Effi, listos para liquidar la nómina.</p></div></div>`;
   else if (bloqueos(R).length) banner = `<div class="notice bad"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><div><p><b>No se puede aprobar todavía.</b></p>${bloqueos(R).map(b=>`<p class="small">${esc(b)}</p>`).join('')}</div></div>`;
   else if (pend) banner = `<div class="notice warn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg><div><p><b>Quedan ${pend} marcaciones incompletas.</b> Esos días no generan extras. Revísalas en Resumen antes de aprobar, o apruébalo así si ya están claras.</p></div></div>`;
   return banner + qBar(all.length) + `<section class="panel">
     <div class="panel-h"><div class="grow"><h2>Conceptos para Effi</h2><p>${all.length} filas: devengados por unos ${cop(total)} y deducciones por ${cop(totalDed)}. Las cantidades son horas con dos decimales; Effi calcula el valor con el salario de cada empleado.</p></div>
       <button class="btn" data-act="csv">Descargar CSV</button>
-      ${st==='borrador'?`<button class="btn primary" data-act="approve" ${allFull.length&&!bloqueos(R).length?'':'disabled'}>Aprobar lote</button>`:st==='aprobado'?`<button class="btn" data-act="reopen">Volver a borrador</button>`:''}
+      ${st==='borrador'?`<button class="btn primary" data-act="approve" ${allFull.length&&!bloqueos(R).length?'':'disabled'}>Aprobar el pago</button>`:st==='aprobado'?`<button class="btn" data-act="reopen">Volver a borrador</button>`:''}
     </div>
     <div class="scroll"><table><thead><tr><th>Empleado</th><th>Concepto</th><th class="n">Cantidad</th><th class="n">Valor est.</th><th>Origen</th><th></th></tr></thead><tbody>
     ${all.length? all.map(f=>`<tr><td class="who"><b>${esc(f.nombre)}</b><span>${esc(f.cedula)}</span></td><td>${esc(f.t_concepto)} · ${esc(f.concepto)}${f.detalle&&f.origen==='manual'?`<div class="small muted">${esc(f.detalle)}</div>`:''}</td><td class="n num">${CONC[f.t_concepto]&&CONC[f.t_concepto].fijo?'1':Number(f.cantidad).toLocaleString('es-CO',{minimumFractionDigits:2})}</td><td class="n num" ${f.valor_estimado<0?'style="color:var(--bad)"':''}>${f.valor_estimado?cop(f.valor_estimado):'–'}</td><td>${f.origen==='manual'?(CONC[f.t_concepto]&&CONC[f.t_concepto].ded?'Novedad (deducción)':'Manual'):f.origen==='fija'?'Deducción fija':'Huellero'}</td><td class="n">${f.origen==='manual'&&st==='borrador'?`<button class="btn sm" data-delman="${esc(f.mid)}">Quitar</button>`:''}</td></tr>`).join('') : `<tr><td colspan="6"><div class="empty"><b>Todavía no hay conceptos</b>Carga el huellero del periodo o agrega un concepto manual.</div></td></tr>`}
@@ -1463,7 +1474,7 @@ function viewLote(R){
     <div class="field"><label for="mC">Concepto</label><select id="mC">${copts}</select></div>
     <div class="field"><label for="mQ">Horas, o valor en pesos si es bonificación o deducción</label><input id="mQ" type="number" min="0" step="0.01" placeholder="Ej. 3.5 horas o 150000"></div>
     <div class="field"><label for="mD">Detalle</label><input id="mD" placeholder="Ej. Inventario del domingo 22"></div>
-  </div><div class="row-actions"><button class="btn primary" data-act="addman">Agregar al lote</button></div></div></section>`:''}
+  </div><div class="row-actions"><button class="btn primary" data-act="addman">Agregar al pago</button></div></div></section>`:''}
   ${st==='borrador'?viewImport():''}
   ${viewAusencias(st, opts)}
   ${viewFijasInfo()}`;
@@ -1620,14 +1631,14 @@ async function agregarImportadas(){
 function viewFijasInfo(){
   const L = fijas().map(f => ({ f, e: emps().find(x => x.id === f.c) })).filter(x => x.e && matchQ(x.e.n, x.e.id));
   const tot = L.reduce((s, x) => s + (+x.f.v || 0), 0);
-  return `<section class="panel"><div class="panel-h"><div class="grow"><h2>Deducciones fijas programadas en Effi</h2><p>Solo como referencia para revisar la nómina. Ya están en Effi, así que <b>no se cargan</b> con el lote y no se modifican desde aquí.</p></div><span class="pill">${cop(tot)} por quincena</span></div>
+  return `<section class="panel"><div class="panel-h"><div class="grow"><h2>Deducciones fijas programadas en Effi</h2><p>Solo como referencia para revisar la nómina. Ya están en Effi, así que <b>no se cargan</b> con el pago y no se modifican desde aquí.</p></div><span class="pill">${cop(tot)} por quincena</span></div>
    <div class="scroll"><table><thead><tr><th>Empleado</th><th>Concepto</th><th>Detalle</th><th class="n">Valor por quincena</th></tr></thead><tbody>
    ${L.length ? L.map(x=>`<tr><td><b>${esc(x.e.n)}</b><div class="small muted">${esc(x.e.id)}</div></td><td>${+x.f.k} · ${esc((CONC[x.f.k]||{}).n||'')}</td><td>${esc(x.f.d||'')}</td><td class="n num">${cop(+x.f.v)}</td></tr>`).join('') : `<tr><td colspan="4"><div class="empty">Sin deducciones fijas para mostrar.</div></td></tr>`}
    </tbody></table></div></section>`;
 }
 function viewAusencias(st, opts){
   const L = ((S.lote && S.lote.ausencias) || []).filter(a => matchQ(a.nombre, a.cedula));
-  return `<section class="panel"><div class="panel-h"><div class="grow"><h2>Ausencias del pago</h2><p>Descansos compensatorios, vacaciones, incapacidades, licencias y permisos. Cuentan en el cálculo de inmediato y se cargan a Effi con el lote. Se registran aquí o subiendo el archivo de novedades; no se traen de Effi.</p></div></div>
+  return `<section class="panel"><div class="panel-h"><div class="grow"><h2>Ausencias del pago</h2><p>Descansos compensatorios, vacaciones, incapacidades, licencias y permisos. Cuentan en el cálculo de inmediato y se cargan a Effi con el pago. Se registran aquí o subiendo el archivo de novedades; no se traen de Effi.</p></div></div>
    <div class="scroll"><table><thead><tr><th>Empleado</th><th>Tipo</th><th>Desde</th><th>Hasta</th><th class="n">% pagado</th><th>Descripción</th><th></th></tr></thead><tbody>
    ${L.length ? L.map(a=>`<tr><td><b>${esc(a.nombre)}</b></td><td>${esc(a.tipo)}</td><td class="num">${esc(a.desde)}</td><td class="num">${esc(a.hasta)}</td><td class="n num">${esc(a.pct)}%</td><td class="small">${esc(a.desc||'')}${a.enEffi?' <span class="pill">Ya está en Effi: no se carga</span>':''}</td><td class="n">${st==='borrador'?`<button class="btn sm" data-delaus="${esc(a.aid)}">Quitar</button>`:''}</td></tr>`).join('') : `<tr><td colspan="7"><div class="empty">Sin ausencias registradas en el módulo para este pago.</div></td></tr>`}
    </tbody></table></div>
@@ -1675,7 +1686,7 @@ async function approve(){
   const blq = bloqueos(R);
   if (blq.length) { toast('No se puede aprobar: ' + blq.join(' '), 8000); render(); return; }
   const filas = buildFilas(R).concat(manuales().map(m => { const f = {...m, origen:'manual'}; delete f.mid; return f; }));
-  await saveLote({ estado:'aprobado', aprobadoEn:new Date().toISOString(), aprobadoPor:S.uid||'', periodo:{anio:S.anio,mes:S.mes,pago:S.pago,desde:R.info.desde,hasta:R.info.hasta}, filas }, 'Lote aprobado.', 'Aprobó el lote');
+  await saveLote({ estado:'aprobado', aprobadoEn:new Date().toISOString(), aprobadoPor:S.uid||'', periodo:{anio:S.anio,mes:S.mes,pago:S.pago,desde:R.info.desde,hasta:R.info.hasta}, filas }, 'Pago aprobado.', 'Aprobó el lote');
 }
 async function cargarEnEffi(){
   if (!S.lote || S.lote.estado !== 'aprobado' || S.cargandoEffi) return;
@@ -1686,14 +1697,14 @@ async function cargarEnEffi(){
     if (fijo) { c.t_calculo = 1; c.valor_unitario = Math.abs(+f.valor_unitario || +f.valor_estimado || 0); }
     return c;
   });
-  if (!conceptos.length) { toast('El lote no tiene conceptos.'); return; }
+  if (!conceptos.length) { toast('El pago no tiene conceptos para enviar.'); return; }
   const sinCod = filas.filter((f, i) => !conceptos[i].empleado).map(f => f.nombre);
-  if (sinCod.length) { S.cargaErr = 'Sin código de empleado de Effi: ' + sinCod.join(', ') + '. Actualiza los empleados en Ajustes.'; render(); return; }
+  if (sinCod.length) { S.cargaErr = 'Sin código de empleado de Effi: ' + sinCod.join(', ') + '. Actualiza las personas en Configuración.'; render(); return; }
   S.cargandoEffi = true; S.cargaErr = null; render();
   try {
     const r = await window.parent.__nominaBridge.effi({ accion: 'crear_conceptos', conceptos });
     const ids = (r && Array.isArray(r.conceptos) ? r.conceptos : []).map(x => x.id || x.id_concepto || x.consecutivo).filter(Boolean);
-    await saveLote({ estado: 'cargado', cargadoEn: new Date().toISOString(), cargaEffi: { estado: 'cargado', cantidad: (r && r.cantidad) || conceptos.length, ids } }, 'Lote cargado en Effi.', `Cargó el lote en Effi: ${(r && r.cantidad) || conceptos.length} conceptos`);
+    await saveLote({ estado: 'cargado', cargadoEn: new Date().toISOString(), cargaEffi: { estado: 'cargado', cantidad: (r && r.cantidad) || conceptos.length, ids } }, 'Pago cargado en Effi.', `Cargó el lote en Effi: ${(r && r.cantidad) || conceptos.length} conceptos`);
     S.confirmCarga = false;
   } catch (e) {
     S.cargaErr = 'No se pudo cargar en Effi: ' + ((e && e.message) || 'inténtalo de nuevo') + '. Antes de reintentar, revisa en Effi (Conceptos de nómina) que no hayan quedado cargados.';
@@ -1762,7 +1773,7 @@ function viewAjustes(){
       <div class="field"><label for="cNf">Fin de la noche</label><input id="cNf" type="time" value="${tm(c.nocheFin)}"></div>
     </div>
     <ul class="steps small muted" style="margin-top:14px">
-      <li>El saldo es quincenal: horas de la quincena frente a 7 horas por día que no es descanso. Si sobran, son extras; si faltan, no hay extras.</li>
+      <li>Las horas se cuentan por quincena: 7 horas por cada día que no es domingo, festivo ni descanso. Lo que sobra son horas extra; si faltan, no hay extras y se informa cuánto debe.</li>
       <li>Si falta una marcación, ese día no genera extras hasta que se corrija.</li>
       <li>Las horas de domingo o festivo llevan recargo aunque la semana no pase de la jornada.</li>
     </ul>
@@ -1775,7 +1786,7 @@ function viewAjustes(){
     </div><div class="row-actions"><button class="btn primary" data-act="saveCfg2">Guardar</button></div></div>
   </section></div>
   <section class="panel"><div class="panel-h"><div class="grow"><h2>Empleados desde Effi</h2><p>Actualiza la lista de empleados (ingresos, cargos, sedes). No trae ausencias: esas se registran en el paso 1 de cada pago.</p></div><button class="btn sm" data-act="effi" ${S.syncing?'disabled':''}>${S.syncing?'Actualizando…':'Actualizar empleados'}</button></div>${S.syncErr?`<div class="panel-b"><p style="color:var(--bad)">${esc(S.syncErr)}</p></div>`:''}</section>
-  <section class="panel"><div class="panel-h"><div class="grow"><h2>Excluidos de la liquidación</h2><p>Retirados, pensionados o personas fuera de nómina. No se calculan ni generan alertas, aunque aparezcan en el huellero o en Effi. Su liquidación final se hace en Effi.</p></div></div>
+  <section class="panel"><div class="panel-h"><div class="grow"><h2>Personas que no van en la nómina</h2><p>Retirados, pensionados o personas fuera de nómina. No se calculan ni generan alertas, aunque aparezcan en el huellero o en Effi. Su liquidación final se hace en Effi.</p></div></div>
     <div class="scroll"><table><thead><tr><th>Persona</th><th>Cédula</th><th>Motivo</th><th></th></tr></thead><tbody>
     ${excluidos().filter(x=>matchQ(x.n,x.c)).map((x,i)=>`<tr><td><b>${esc(x.n)}</b></td><td class="num">${esc(x.c)}</td><td class="small">${esc(x.m||'')}</td><td class="n"><button class="btn sm" data-exdel="${esc(x.c)}">Volver a incluir</button></td></tr>`).join('')}
     </tbody></table></div>
@@ -1811,7 +1822,7 @@ async function saveCfgDoc(patch, what){
 async function viewAuditoria(v){
   const names = {};
   try { const u = S.user; const ids = [...new Set(S.audit.map(a=>a.uid).filter(Boolean))]; if (u && ids.length) { const ps = await u.profiles(ids); for (const id of ids) names[id] = (ps[id] && ps[id].name) || ''; } } catch(e){}
-  v.innerHTML = `<section class="panel"><div class="panel-h"><div class="grow"><h2>Historial de cambios</h2><p>Cada carga de huellero, ajuste, cambio de reglas y aprobación queda registrado.</p></div><button class="btn" data-tab="ajustes">Volver a Ajustes</button></div>
+  v.innerHTML = `<section class="panel"><div class="panel-h"><div class="grow"><h2>Historial de cambios</h2><p>Cada carga de huellero, ajuste, cambio de reglas y aprobación queda registrado.</p></div><button class="btn" data-tab="ajustes">Volver a Configuración</button></div>
   <div class="scroll"><table><thead><tr><th>Fecha</th><th>Quién</th><th>Acción</th><th>Detalle</th></tr></thead><tbody>
   ${S.audit.length? S.audit.map(a=>`<tr><td class="small num" style="white-space:nowrap">${esc(new Date(a.ts).toLocaleString('es-CO',{dateStyle:'medium',timeStyle:'short'}))}</td><td class="small">${esc(names[a.uid]||'Alguien del equipo')}</td><td><b>${esc(a.accion)}</b></td><td class="small">${esc(a.detalle)}</td></tr>`).join('') : `<tr><td colspan="4"><div class="empty"><b>Sin cambios todavía</b>Aquí verás cada acción sobre la nómina.</div></td></tr>`}
   </tbody></table></div></section>`;
@@ -1896,7 +1907,7 @@ async function handleFiles(files){
       await Store.log('Cargó huellero', `${f.name}, ${nEmp} personas, ${desde} a ${hasta}${porNombre.length?'. Asociadas por nombre: '+porNombre.join(', '):''}`);
     } catch(err) { toast(err && err.code ? writeErr(err) : `No se pudo leer “${f.name}”.`); }
   }
-  if (resumen.length) { toast('Huellero cargado. ' + resumen.join('. ') + '.', 7000); if (S.lote && S.lote.estado==='aprobado') await saveLote({estado:'borrador'}, null, 'El lote volvió a borrador por una nueva carga'); render(); }
+  if (resumen.length) { toast('Huellero cargado. ' + resumen.join('. ') + '.', 7000); if (S.lote && S.lote.estado==='aprobado') await saveLote({estado:'borrador'}, null, 'El pago volvió a revisión por una nueva carga'); render(); }
 }
 
 /* ---------- Effi ---------- */
@@ -2317,12 +2328,12 @@ function viewMenu(R){
   const estL = l => !l ? ['Sin lote guardado',''] : l.cargaEffi && l.cargaEffi.estado === 'cargado' ? ['Cargado en Effi','ok'] : l.estado === 'aprobado' ? ['Aprobado','ok'] : ['En preparación','warn'];
   const pagos = (S.pagosRec || []).map(x => { const [t, c] = estL(x.lote); const act = x.anio === S.anio && x.mes === S.mes && x.pago === S.pago;
     return `<button class="pagorow" data-pagogo="${x.anio}-${x.mes}-${x.pago}"><span><b>Pago del ${x.pago} de ${MESES[x.mes-1].toLowerCase()} de ${x.anio}</b>${act ? ' <span class="small muted">(abierto)</span>' : ''}<span class="small muted" style="display:block">${x.lote && x.lote.filas ? plural(Array.isArray(x.lote.filas) ? x.lote.filas.length : x.lote.filas,'concepto','conceptos') : 'sin conceptos'}${x.lote && x.lote.aprobadoEn ? ' · aprobado el ' + new Date(x.lote.aprobadoEn).toLocaleDateString('es-CO',{day:'numeric',month:'short'}) : ''}</span></span><span class="pill ${c}">${t}</span></button>`; }).join('');
-  return alertasLegales() + `<div class="mgroup">Pagos de nómina</div><section class="panel" style="margin-bottom:22px"><div class="panel-b" style="display:grid;gap:8px">${pagos || '<p class="small muted">Cargando los pagos…</p>'}</div><div class="panel-b" style="padding-top:0"><p class="small muted">Toca un pago para abrirlo. Todo lo guardado (huellero, ajustes, novedades y el lote) se conserva por quincena.</p></div></section>
+  return queFalta(R, pendL) + alertasLegales() + `<div class="mgroup">Pagos de nómina</div><section class="panel" style="margin-bottom:22px"><div class="panel-b" style="display:grid;gap:8px">${pagos || '<p class="small muted">Cargando los pagos…</p>'}</div><div class="panel-b" style="padding-top:0"><p class="small muted">Toca un pago para abrirlo. Todo lo guardado (huellero, ajustes, novedades y el envío a Effi) se conserva por quincena.</p></div></section>
   <div class="mgroup">Nómina quincenal</div><div class="mgrid">
-    ${card('inicio','--sec-inicio',ic('inicio'),'Liquidación','Nómina del pago', 'Huellero, novedades, horas extras y recargos, revisión y aprobación del pago.', esc($('#ttl') ? $('#ttl').textContent : ''), pend ? `${plural(pend,'alerta pendiente','alertas pendientes')}` : 'sin alertas pendientes', `<div class="mlinks"><span>Lote: ${st==='borrador'?'en preparación':st==='aprobado'?'aprobado':'cargado en Effi'}</span><span>${plural(act.length,'empleado','empleados')}</span></div>`)}
-    ${card('empleados','--sec-empleados',ic('empleados'),'Personal','Empleados','Horas, saldo de la quincena y extras de cada persona.', null)}
-    ${card('calendario','--sec-calendario',ic('calendario'),'Asistencia','Calendario','Marcaciones día por día, con extras y faltantes, y el informe de alimentación.', null)}
-    ${card('lote','--sec-lote',ic('lote'),'Envío a Effi','Para Effi','Conceptos, novedades, ausencias y deducciones que se cargan a Effi.', null)}
+    ${card('inicio','--sec-inicio',ic('inicio'),'Paso a paso','Pago de la quincena', 'Novedades, huellero, revisar y aprobar: los 4 pasos del pago.', esc($('#ttl') ? $('#ttl').textContent : ''), pend ? `${plural(pend,'alerta pendiente','alertas pendientes')}` : 'sin alertas pendientes', `<div class="mlinks"><span>Pago: ${st==='borrador'?'en revisión':st==='aprobado'?'aprobado':'cargado en Effi'}</span><span>${plural(act.length,'empleado','empleados')}</span></div>`)}
+    ${card('empleados','--sec-empleados',ic('empleados'),'Cada persona','Personas','Horas, saldo de la quincena y extras de cada persona.', null)}
+    ${card('calendario','--sec-calendario',ic('calendario'),'Día por día','Marcaciones','Marcaciones día por día, con extras y faltantes, y el informe de alimentación.', null)}
+    ${card('lote','--sec-lote',ic('lote'),'Último paso','Enviar a Effi','Conceptos, novedades, ausencias y deducciones que se cargan a Effi.', null)}
   </div>
   <div class="mgroup">Prestaciones sociales ${sem.y}</div><div class="mgrid">
     ${card('primas:primas','--sec-primas',ic('primas'),'Pago antes del ' + fshort(sem.pago),'Prima de servicios','Liquidación del semestre por persona, alertas y comparación con Effi.', P ? cop(totP) : null, P ? `${plural(conP.length,'persona','personas')} en la nómina semestral` : '', P ? '' : `<p class="ms">${sinDatos}</p>`)}
@@ -2333,7 +2344,7 @@ function viewMenu(R){
     ${card('primas:liquidacion','--sec-primas',iconLiq,'Retiros del año','Liquidación final','Prima, cesantías e intereses hasta el día del retiro de quienes salieron.', A ? plural(ret.length,'retiro','retiros') : null, A ? (pendL.length ? `pendientes: ${pendL.map(r => r.nombre.split(' ')[0]).join(', ')}` : 'todas liquidadas en Effi') : '', A ? '' : `<p class="ms">${sinDatos}</p>`)}
   </div>
   <div class="mgroup">Configuración</div><div class="mgrid">
-    ${card('ajustes','--sec-ajustes',ic('ajustes'),'Configuración','Ajustes','Reglas de cálculo, empleados, festivos, excluidos y deducciones.', null)}
+    ${card('ajustes','--sec-ajustes',ic('ajustes'),'Para cambiar reglas','Configuración','Reglas de cálculo, empleados, festivos, excluidos y deducciones.', null)}
   </div>`;
 }
 document.addEventListener('click', ev => { const g = ev.target.closest && ev.target.closest('[data-pagogo]'); if (!g) return; const [a, m, p] = g.dataset.pagogo.split('-').map(Number); Object.assign(S, { anio: a, mes: m, pago: p, tab: 'inicio' }); window.scrollTo(0, 0); onPeriodChange(); });
@@ -2467,9 +2478,9 @@ function viewVacaciones(){
   return head + `<div class="kpis">
     ${kpiP('var(--sec)','Personas', act.length, 'activas; los retirados van en su liquidación final')}
     ${kpiP('var(--ok)','Vacaciones disfrutadas', f1(totT) + ' días', `${plural(nVac,'persona','personas')} · ${cop(totP)} pagado en Effi`)}
-    ${kpiP('var(--warn)','Saldo del año', f1(conSaldo.reduce((s, r) => s + r.saldo, 0)) + ' días', `${plural(conSaldo.length,'persona','personas')} con días pendientes`)}
+    ${kpiP('var(--warn)','Días de vacaciones pendientes', f1(conSaldo.reduce((s, r) => s + r.saldo, 0)) + ' días', `${plural(conSaldo.length,'persona','personas')} con días pendientes`)}
     ${kpiP('var(--df)','Valor del saldo', cop(totS), 'estimado con el salario básico')}
-  </div>` + qBar(rows.length) + `<section class="panel"><div class="panel-h"><div class="grow"><h2>Vacaciones por persona</h2><p>Días causados en ${y} (hasta el 31 de diciembre), días hábiles disfrutados según las nóminas de vacaciones de Effi, y el saldo del año.</p></div></div><div class="scroll"><table style="min-width:1100px"><thead><tr><th>Empleado</th><th class="n">Días trabajados</th><th class="n">Causadas a hoy</th><th class="n">Causadas en el año</th><th>Disfrutadas</th><th class="n">Saldo del año</th><th class="n">Salario básico</th><th class="n">Valor del saldo</th></tr></thead><tbody>
+  </div>` + qBar(rows.length) + `<section class="panel"><div class="panel-h"><div class="grow"><h2>Vacaciones por persona</h2><p>Días causados en ${y} (hasta el 31 de diciembre), días hábiles disfrutados según las nóminas de vacaciones de Effi, y el saldo del año.</p></div></div><div class="scroll"><table style="min-width:1100px"><thead><tr><th>Empleado</th><th class="n">Días trabajados</th><th class="n">Causadas a hoy</th><th class="n">Causadas en el año</th><th>Disfrutadas</th><th class="n">Días pendientes</th><th class="n">Salario básico</th><th class="n">Valor del saldo</th></tr></thead><tbody>
     ${rows.map(r => `<tr><td class="who"><b>${esc(r.nombre)}</b><span>${esc(r.ced)} · ${esc(cap(r.sede||''))} · desde ${fshort(r.desde)}</span>${r.noRem?`<div class="small" style="color:var(--warn);margin-top:3px">${plural(r.noRem,'día no remunerado','días no remunerados')}: no se descuentan de las vacaciones (solo de cesantías e intereses)</div>`:''}</td><td class="n num">${r.diasVac != null ? r.diasVac : r.dias}</td><td class="n num">${f1(r.causadasHoy)}</td><td class="n num">${f1(r.causadas)}</td><td>${r.periodos.length ? r.periodos.map(g => g.confirmadas ? `<div class="small"><b>${g.habiles} días (aprox.)</b> · ${g.confirmadas} días de ausencia entre el ${fshort(g.desde)} y el ${fshort(g.hasta)} · confirmadas por gerencia, sin nómina de vacaciones en Effi</div>` : `<div class="small"><b>${g.habiles} días</b> · ${fshort(g.desde)} a ${fshort(g.hasta)} · ${cop(g.valor)}</div>`).join('') : '<span class="small muted">Ninguna en el año</span>'}</td><td class="n num"><b style="color:${r.saldo < 0 ? 'var(--warn)' : 'inherit'}">${f1(r.saldo)}</b>${r.saldo < 0 ? '<div class="small muted">tomó días de años anteriores</div>' : ''}</td><td class="n num">${cop(r.salBasico)}</td><td class="n num">${r.valorSaldo ? cop(r.valorSaldo) : '–'}</td></tr>`).join('') || '<tr><td colspan="8"><div class="empty">Nadie coincide con la búsqueda.</div></td></tr>'}
     </tbody></table></div><div class="panel-b"><p class="small muted">El saldo es solo del año ${y}: Effi no entrega por la API los días acumulados de años anteriores, así que un saldo negativo indica que la persona disfrutó días que tenía de antes. Los aprendices en etapa lectiva no causan vacaciones. Es una verificación: el valor oficial lo liquida Effi. Datos de Effi del ${new Date(V.en).toLocaleString('es-CO',{dateStyle:'short',timeStyle:'short'})}.</p></div></section>`;
 }
@@ -2526,7 +2537,7 @@ async function descargarPrest(){
   if (sub === 'primas') return descargarPrimas();
   const P = calcAnual(); if (!P) return;
   let data, nombre;
-  if (sub === 'vacaciones') { const V = calcVacaciones(); nombre = 'vacaciones'; data = V.rows.filter(r => !r.retiro && !r.excluido && !r.na).map(r => ({ 'Empleado': r.nombre, 'Cédula': r.ced, 'Sede': cap(r.sede||''), 'Desde': r.desde, 'Días trabajados': (r.diasVac != null ? r.diasVac : r.dias), 'Causadas a hoy': r.causadasHoy, 'Causadas en el año': r.causadas, 'Días hábiles disfrutados': r.tomadas, 'Periodos disfrutados': r.periodos.map(g => `${g.desde} a ${g.hasta} (${g.habiles} días, ${g.valor})`).join(' · '), 'Pagado en Effi': r.pagadas, 'Saldo del año': r.saldo, 'Salario básico': r.salBasico, 'Valor del saldo': r.valorSaldo })); }
+  if (sub === 'vacaciones') { const V = calcVacaciones(); nombre = 'vacaciones'; data = V.rows.filter(r => !r.retiro && !r.excluido && !r.na).map(r => ({ 'Empleado': r.nombre, 'Cédula': r.ced, 'Sede': cap(r.sede||''), 'Desde': r.desde, 'Días trabajados': (r.diasVac != null ? r.diasVac : r.dias), 'Causadas a hoy': r.causadasHoy, 'Causadas en el año': r.causadas, 'Días hábiles disfrutados': r.tomadas, 'Periodos disfrutados': r.periodos.map(g => `${g.desde} a ${g.hasta} (${g.habiles} días, ${g.valor})`).join(' · '), 'Pagado en Effi': r.pagadas, 'Días pendientes': r.saldo, 'Salario básico': r.salBasico, 'Valor de los días pendientes': r.valorSaldo })); }
   else
   if (sub === 'liquidacion') { const VV = calcVacaciones(); nombre = 'liquidaciones-finales'; data = P.rows.filter(r => r.retiro || (r.excluido && r.liq)).map(r => ({ 'Empleado': r.nombre, 'Cédula': r.ced, 'Sede': cap(r.sede||''), 'Retiro': r.retiro || '', 'Días del año': r.dias, 'Prima del semestre': r.primaSem || 0, 'Cesantías': r.ces, 'Intereses': r.int, 'Vacaciones pendientes': (() => { const v = VV.rows.find(x => x.emp === r.emp); return v && !r.liq ? v.valorSaldo : ''; })(), 'Estimado': (r.primaSem||0)+r.ces+r.int+(() => { const v = VV.rows.find(x => x.emp === r.emp); return v && !r.liq ? v.valorSaldo : 0; })(), 'Liquidación en Effi': r.liq ? Math.round(r.liq.dev) : '', 'Documento Effi': r.liq ? r.liq.id : 'Pendiente' })); }
   else { nombre = sub === 'cesantias' ? 'cesantias' : 'intereses-cesantias'; data = P.rows.filter(r => !r.retiro && !r.excluido && !r.na).map(r => ({ 'Empleado': r.nombre, 'Cédula': r.ced, 'Sede': cap(r.sede||''), 'Desde': r.desde, 'Hasta': r.hasta, 'Días': r.dias, 'Devengado del año': Math.round(r.dev), 'Proyección': r.proy, 'Salario promedio': r.baseMes, 'Cesantías': r.ces, 'Intereses 12%': r.int, 'Effi': r.effiCI != null ? r.effiCI : '' })); }
@@ -2586,7 +2597,7 @@ async function syncEffi(){
   } catch(e){ errs.push(effiErr(e, 'Empleados')); }
   S.syncing = false;
   S.syncErr = errs.length ? errs.join(' ') : null;
-  if (okParts.length) { await Store.log('Trajo datos de Effi', okParts.join(', ')); if (S.lote && S.lote.estado === 'aprobado') await saveLote({ estado:'borrador' }, null, 'El lote volvió a borrador por datos nuevos de Effi'); }
+  if (okParts.length) { await Store.log('Trajo datos de Effi', okParts.join(', ')); if (S.lote && S.lote.estado === 'aprobado') await saveLote({ estado:'borrador' }, null, 'El pago volvió a revisión por datos nuevos de Effi'); }
   toast(okParts.length ? 'Listo: ' + okParts.join(', ') + '.' + (errs.length ? ' Hubo un problema con una parte.' : '') : 'No se pudo traer información de Effi.');
   render();
 }
@@ -2623,8 +2634,8 @@ document.addEventListener('click', async ev => {
     onPeriodChange();
   }
   else if (a === 'audit') { S.tab = 'auditoria'; render(); }
-  else if (a === 'saveAj') { await saveAjuste(t.dataset.day, false); if (S.lote && S.lote.estado==='aprobado') await saveLote({estado:'borrador'}, null, 'El lote volvió a borrador por un ajuste'); }
-  else if (a === 'clearAj') { await saveAjuste(t.dataset.day, true); if (S.lote && S.lote.estado==='aprobado') await saveLote({estado:'borrador'}, null, 'El lote volvió a borrador por un ajuste'); }
+  else if (a === 'saveAj') { await saveAjuste(t.dataset.day, false); if (S.lote && S.lote.estado==='aprobado') await saveLote({estado:'borrador'}, null, 'El pago volvió a revisión por un ajuste'); }
+  else if (a === 'clearAj') { await saveAjuste(t.dataset.day, true); if (S.lote && S.lote.estado==='aprobado') await saveLote({estado:'borrador'}, null, 'El pago volvió a revisión por un ajuste'); }
   else if (a === 'addman') addManual();
   else if (a === 'addaus') addAusencia();
   else if (a === 'impfile') $('#novFile').click();
@@ -2637,7 +2648,7 @@ document.addEventListener('click', async ev => {
   else if (a === 'cargarEffi') { S.confirmCarga = true; S.cargaErr = null; render(); }
   else if (a === 'cargarEffiNo') { S.confirmCarga = false; render(); }
   else if (a === 'cargarEffi2') cargarEnEffi();
-  else if (a === 'reopen') saveLote({ estado:'borrador' }, 'El lote volvió a borrador.', 'Reabrió el lote');
+  else if (a === 'reopen') saveLote({ estado:'borrador' }, 'El pago volvió a revisión.', 'Reabrió el lote');
   else if (a === 'csv') downloadCsv();
   else if (a === 'pausasxls') downloadPausas();
   else if (a === 'saveCfg') {
