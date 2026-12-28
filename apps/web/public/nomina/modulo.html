@@ -987,7 +987,7 @@ function filtered(rows){
 /* ---------- navegación ---------- */
 const TABS = [
   ['menu','Inicio','<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'],
-  ['inicio','Pago de la quincena','<path d="M3 12h4l3 8 4-16 3 8h4"/>'],
+  ['inicio','Pago','<path d="M3 12h4l3 8 4-16 3 8h4"/>'],
   ['empleados','Personas','<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>'],
   ['calendario','Marcaciones','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h2M11 14h2M14.5 14h2M7.5 17.5h2M11 17.5h2"/>'],
   ['lote','Enviar a Effi','<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>'],
@@ -1117,7 +1117,10 @@ function panelLegal(R){
 // Inicio: lo que falta, en palabras sencillas, para el pago abierto y las prestaciones.
 function queFalta(R, pendL){
   const st = (S.lote && S.lote.estado) || 'borrador', F = [];
-  if (st === 'borrador') { try { bloqueos(R).forEach(x => F.push(esc(x))); } catch (e) {} }
+  if (st === 'borrador') { try {
+    const B = bloqueos(R), sinHuellero = B.some(x => /^Falta el huellero/.test(x));
+    B.forEach(x => { if (/^Sin ningún registro en el huellero/.test(x)) { if (!sinHuellero) F.push('Hay personas sin ningún registro en el huellero: míralas en el paso 3.'); } else F.push(esc(x)); });
+  } catch (e) {} }
   else if (st === 'aprobado') F.push('El pago está aprobado: falta <b>enviarlo a Effi</b> (paso 4).');
   const leg = R.rows.filter(r => r.legal && r.legal.length).length;
   if (leg) F.push(`${plural(leg, 'persona pasa', 'personas pasan')} los límites legales de horas extra o de horario: míralo en el paso 3.`);
