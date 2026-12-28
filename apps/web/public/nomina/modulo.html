@@ -577,7 +577,11 @@ function dayCalc(ctx, e, date) {
   const sedeHoy = sedeDia || e.s || '';
   const esPV = /venta|cajer/i.test(e.c || '');
   const pausaBase = df ? (cfg.pausaDomFest != null ? cfg.pausaDomFest : 15)
-    : (wd === 6 && sedeHoy === 'DISTRIBUIDORA' && esPV) ? (cfg.pausaSabPV != null ? cfg.pausaSabPV : 30) : cfg.pausa;
+    : (wd === 6 && sedeHoy === 'DISTRIBUIDORA' && esPV) ? (cfg.pausaSabPV != null ? cfg.pausaSabPV : 30)
+    : (ctx.pausaEmp && ctx.pausaEmp[e.id] != null) ? +ctx.pausaEmp[e.id] : cfg.pausa;
+  // Horario de 10:00 a 5:30 (solo almuerzo de 30 min): 4 marcaciones. Si no está marcado en Ajustes, avisar.
+  if (!df && sedeHoy === 'DISTRIBUIDORA' && ts.length === 4 && !(ctx.pausaEmp && ctx.pausaEmp[e.id] != null) && !(wd === 6 && esPV) && !(aj && aj.pausaMin != null && aj.pausaMin !== ''))
+    r.alerts.push('Solo 4 marcaciones: si su horario es de 10:00 a 5:30 (almuerzo de 30 min), márcalo en Ajustes; hoy se le descontaron ' + cfg.pausa + ' min de pausa');
   const pausa = aj && aj.pausaMin != null && aj.pausaMin !== '' ? Math.max(0, +aj.pausaMin) : pausaBase, diario = Math.round(cfg.jornada / 6 * 60);
   r.pausaPermitida = pausa;
   // Minorista: la jornada empieza a las 6:00 en punto; lo marcado antes no se cuenta (ni como recargo nocturno).
@@ -769,9 +773,17 @@ function periodCalc(ctx, e, dates) {
     excMin: days.reduce((s, d) => s + d.exceso, 0) };
 }
 function valorHora(ctx, e) { return e.sal ? e.sal / ctx.cfg.divisor : 0; }
+// Recargo dominical y festivo (Ley 2466 de 2025): 80 % desde el 1 jul 2025, 90 % desde el 1 jul 2026, 100 % desde el 1 jul 2027.
+function domPct(f){ return f >= '2027-07-01' ? 1.00 : f >= '2026-07-01' ? 0.90 : f >= '2025-07-01' ? 0.80 : 0.75; }
+function pctConcepto(c, f){
+  const k = CONC[c]; if (!k) return 0; const d = domPct(f || '2026-12-31');
+  return c === 79 ? d : c === 80 ? d + 0.35 : c === 77 ? d + 0.25 : c === 78 ? d + 0.75 : k.pct;
+}
 function valorConcepto(ctx, e, c, min) {
   const k = CONC[c]; if (!k || k.fijo) return 0;
-  return min / 60 * valorHora(ctx, e) * (k.extra ? 1 + k.pct : k.pct);
+  const f = (typeof S !== 'undefined' && S.anio) ? S.anio + '-' + String(S.mes).padStart(2, '0') + '-' + String(S.pago || 15).padStart(2, '0') : null;
+  const p = pctConcepto(+c, f);
+  return min / 60 * valorHora(ctx, e) * (k.extra ? 1 + p : p);
 }
 
 
@@ -843,7 +855,7 @@ function diaParcial(){
   const M = S.months[monthKey(d)]; const arch = (M && M.marcas && M.marcas.archivos) || [];
   return arch.some(f => f.creado === d) ? d : null;
 }
-const ctx = () => ({ cfg: cfg(), fest: festSet(), months: S.months, aus: ausMap(), rest: restMap(), corte: (S.lote && S.lote.corte) || autoCorte(), parcial: diaParcial() });
+const ctx = () => ({ cfg: cfg(), pausaEmp: S.cfgDoc.pausaEmp || {}, fest: festSet(), months: S.months, aus: ausMap(), rest: restMap(), corte: (S.lote && S.lote.corte) || autoCorte(), parcial: diaParcial() });
 let _emps = null, _empsKey = '';
 function emps(){
   const E = S.effi.empleados, key = (E && E.en) || '';
@@ -932,7 +944,13 @@ function computeAll(){
     const b = P.b, total = P.total, obj = P.obj, pend = P.pendientes, exc = P.excesos, faltan = P.faltan, excMin = P.excMin;
     const ext = EXTRAS.reduce((s,k)=>s+(b[k]||0),0), rec = RECARGOS.reduce((s,k)=>s+(b[k]||0),0);
     const valor = x ? Object.keys(b).reduce((s,k)=>s+valorConcepto(c,e,+k,b[k]),0) : 0;
-    out.push({ e, x, weeks, b, total, obj, saldo: total-obj, ext, rec, valor, pend, exc, faltan, excMin, ndays: info.dates.length });
+    const legal = [];
+    for (const w of weeks) { const me = EXTRAS.reduce((s,k)=>s+(w.b[k]||0),0); if (me > 720) legal.push(`Semana del ${fshort(w.monday)}: ${hdec(me)} h extra (el máximo legal es 12 por semana)`); }
+    const d2 = P.days.filter(d => EXTRAS.reduce((s,k)=>s+((d.b||{})[k]||0),0) > 120).length;
+    if (d2) legal.push(`${d2} ${d2===1?'día':'días'} con más de 2 h extra (el máximo legal es 2 por día)`);
+    const a6 = P.days.filter(d => d.antesInicio > 0).length;
+    if (a6) legal.push(`${a6} ${a6===1?'día marcó':'días marcó'} antes de las 6:00 en minorista y ese tiempo no se pagó: confirmar que no estaba trabajando (si trabajó, se paga con recargo nocturno)`);
+    out.push({ e, x, weeks, b, total, obj, saldo: total-obj, ext, rec, valor, pend, exc, faltan, excMin, legal, ndays: info.dates.length });
   }
   return { info, rows: out, desconocidos: unknownIds(info) };
 }
@@ -1087,6 +1105,21 @@ function bloqueos(R){
   if (sinMarca.length) out.push('Sin ningún registro en el huellero: ' + sinMarca.map(r => r.e.n).join(', ') + '. Revisa que esté inscrito o registra sus días.');
   return out;
 }
+// Revisión legal del pago: no bloquea la aprobación (lo trabajado se paga igual) pero avisa lo que pasa la ley.
+function panelLegal(R){
+  const L = R.rows.filter(r => r.legal && r.legal.length && matchQ(r.e.n, r.e.id) && (S.sede === 'TODAS' || r.e.s === S.sede));
+  if (!L.length) return '';
+  return `<section class="panel" style="border-left:4px solid var(--bad);margin-bottom:14px"><div class="panel-h"><div class="grow"><h2>⚖️ Revisión legal de este pago</h2><p>Lo trabajado se paga completo; estos casos pasan los límites de la ley laboral y hay que corregirlos en los horarios.</p></div></div>
+    <div class="scroll"><table><thead><tr><th>Empleado</th><th>Qué pasa</th></tr></thead><tbody>${L.map(r => `<tr><td class="who"><b>${esc(r.e.n)}</b><span>${esc(r.e.id)} · ${esc(cap(r.e.s))}</span></td><td class="small">${r.legal.map(esc).join('<br>')}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+function alertasLegales(){
+  const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Bogota' }), y = +hoy.slice(0, 4), A = [];
+  if (!PARAM_LEGAL[y]) A.push(`Falta cargar el <b>salario mínimo y el auxilio de transporte de ${y}</b> (decretos de fin de año). Mientras tanto los cálculos usan los de ${Math.max(...Object.keys(PARAM_LEGAL).map(Number))}. Pídele a Claude que los actualice.`);
+  if (hoy >= '2027-05-15' && hoy < '2027-07-01') A.push('El <b>1 de julio de 2027</b> el recargo dominical y festivo sube del 90 % al <b>100 %</b> (Ley 2466 de 2025). Hay que actualizar en Effi los conceptos 79 (100 %), 80 (135 %), 77 (125 %) y 78 (175 %).');
+  if (hoy >= '2027-07-01' && hoy < '2027-09-01') A.push('Desde el 1 de julio de 2027 el recargo dominical es del <b>100 %</b>. Revisa que Effi ya calcule 79 al 100 %, 80 al 135 %, 77 al 125 % y 78 al 175 %.');
+  A.push('Las reglas legales del módulo están revisadas hasta la reforma laboral de 2025 (Ley 2466) y la reducción de jornada a 42 horas (Ley 2101). Si sale una ley o decreto nuevo, pídele a Claude que lo revise contra el módulo.');
+  return `<section class="panel" style="border-left:4px solid var(--warn);margin-bottom:18px"><div class="panel-b small">${A.map(x => `<p style="margin:4px 0">⚖️ ${x}</p>`).join('')}</div></section>`;
+}
 function viewInicio(R){
   const act = R.rows.filter(r => !r.e.ap);
   const conDatos = sedesCargadas(R, act);
@@ -1157,7 +1190,7 @@ function viewInicio(R){
   for (const [id,n] of Object.entries(R.desconocidos).filter(([id,n]) => matchQ(n, id))) rowsN.push(`<tr><td><b>${esc(n||'Sin nombre')}</b> <span class="small muted">${esc(id)}</span></td><td><span class="pill info">Cédula desconocida</span></td><td class="small muted">Está en el huellero pero no en la lista. No se liquida.</td><td class="n"><button class="btn sm" data-tab="ajustes">Ajustes</button></td></tr>`);
   for (const e of emps().filter(e => e.nuevo && !(S.cfgDoc.extras && e.id in S.cfgDoc.extras) && matchQ(e.n, e.id))) rowsN.push(`<tr><td><b>${esc(e.n)}</b></td><td><span class="pill info">Nuevo en Effi</span></td><td class="small muted">Por ahora no recibe horas extras.</td><td class="n"><button class="btn sm" data-tab="ajustes">Ajustes</button></td></tr>`);
   const c = cfg();
-  return qBar(rowsP.length) + `<div class="layout2">
+  return qBar(rowsP.length) + panelLegal(R) + `<div class="layout2">
     <aside class="card"><div class="card-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg><h2>Proceso de liquidación</h2></div>
       <ol class="vsteps">${step2}${step1}${step3}${step4}</ol>
       <div class="prog"><span>${nDone} de 4 pasos completos</span><div><i style="width:${nDone*25}%"></i></div></div>
@@ -1758,9 +1791,10 @@ function viewAjustes(){
     <div class="row-actions"><button class="btn primary" data-act="addfija">Agregar deducción fija</button></div></div></section>
   <section class="panel"><div class="panel-h"><div class="grow"><h2>Historial de cambios</h2><p>Quién cargó, ajustó o aprobó cada cosa.</p></div><button class="btn" data-act="audit">Ver historial</button></div></section>
   <section class="panel"><div class="panel-h"><div class="grow"><h2>Quién recibe horas extras</h2><p>Lista fija. Quien no recibe extras aparece solo como información. Si entra alguien nuevo, pídele a Claude que lo agregue.</p></div></div>
-    <div class="scroll"><table><thead><tr><th>Empleado</th><th>Sede</th><th>Cargo</th><th class="n">Salario</th><th>Día de descanso</th><th>Ingreso</th><th>Retiro</th><th>Recibe extras</th></tr></thead><tbody>
+    <div class="scroll"><table><thead><tr><th>Empleado</th><th>Sede</th><th>Cargo</th><th class="n">Salario</th><th>Día de descanso</th><th>Horario</th><th>Ingreso</th><th>Retiro</th><th>Recibe extras</th></tr></thead><tbody>
     ${list.map(e=>`<tr><td class="who"><b>${esc(e.n)}</b><span>${esc(e.id)}${e.nuevo?', nuevo en Effi':''}</span></td><td><span class="tag ${esc(e.s)}">${esc(cap(e.s))}</span></td><td class="small">${esc(e.c)}</td><td class="n num">${e.sal?cop(e.sal):'<span class="muted small">Sin dato</span>'}</td>
       <td><select class="rdsel" data-rd="${esc(e.id)}" aria-label="Día de descanso de ${esc(e.n)}">${['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'].map((n,i)=>`<option value="${i}" ${+(restMap()[e.id]??0)===i?'selected':''}>${n}</option>`).join('')}</select></td>
+      <td><select class="rdsel" data-pz="${esc(e.id)}" aria-label="Horario de ${esc(e.n)}">${[['','6 marcaciones · 45 min de pausa'],['30','4 marcaciones · 30 min (10:00 a 5:30)']].map(([v,l])=>`<option value="${v}" ${String((S.cfgDoc.pausaEmp||{})[e.id]??'')===v?'selected':''}>${l}</option>`).join('')}</select></td>
       <td><input type="date" class="rdsel" data-fecha="ingreso" data-fid="${esc(e.id)}" value="${esc(e.ingreso||'')}" aria-label="Fecha de ingreso de ${esc(e.n)}"></td>
       <td><input type="date" class="rdsel" data-fecha="retiro" data-fid="${esc(e.id)}" value="${esc(e.retiro||'')}" aria-label="Fecha de retiro de ${esc(e.n)}"></td>
       <td>${e.ap?'<span class="muted small">Aprendiz, solo control</span>':`<button class="toggle" role="switch" aria-checked="${recibeExtras(e)}" aria-label="${esc(e.n)} recibe horas extras" data-tog="${esc(e.id)}"></button>`}</td></tr>`).join('')}
@@ -2282,7 +2316,7 @@ function viewMenu(R){
   const estL = l => !l ? ['Sin lote guardado',''] : l.cargaEffi && l.cargaEffi.estado === 'cargado' ? ['Cargado en Effi','ok'] : l.estado === 'aprobado' ? ['Aprobado','ok'] : ['En preparación','warn'];
   const pagos = (S.pagosRec || []).map(x => { const [t, c] = estL(x.lote); const act = x.anio === S.anio && x.mes === S.mes && x.pago === S.pago;
     return `<button class="pagorow" data-pagogo="${x.anio}-${x.mes}-${x.pago}"><span><b>Pago del ${x.pago} de ${MESES[x.mes-1].toLowerCase()} de ${x.anio}</b>${act ? ' <span class="small muted">(abierto)</span>' : ''}<span class="small muted" style="display:block">${x.lote && x.lote.filas ? plural(Array.isArray(x.lote.filas) ? x.lote.filas.length : x.lote.filas,'concepto','conceptos') : 'sin conceptos'}${x.lote && x.lote.aprobadoEn ? ' · aprobado el ' + new Date(x.lote.aprobadoEn).toLocaleDateString('es-CO',{day:'numeric',month:'short'}) : ''}</span></span><span class="pill ${c}">${t}</span></button>`; }).join('');
-  return `<div class="mgroup">Pagos de nómina</div><section class="panel" style="margin-bottom:22px"><div class="panel-b" style="display:grid;gap:8px">${pagos || '<p class="small muted">Cargando los pagos…</p>'}</div><div class="panel-b" style="padding-top:0"><p class="small muted">Toca un pago para abrirlo. Todo lo guardado (huellero, ajustes, novedades y el lote) se conserva por quincena.</p></div></section>
+  return alertasLegales() + `<div class="mgroup">Pagos de nómina</div><section class="panel" style="margin-bottom:22px"><div class="panel-b" style="display:grid;gap:8px">${pagos || '<p class="small muted">Cargando los pagos…</p>'}</div><div class="panel-b" style="padding-top:0"><p class="small muted">Toca un pago para abrirlo. Todo lo guardado (huellero, ajustes, novedades y el lote) se conserva por quincena.</p></div></section>
   <div class="mgroup">Nómina quincenal</div><div class="mgrid">
     ${card('inicio','--sec-inicio',ic('inicio'),'Liquidación','Nómina del pago', 'Huellero, novedades, horas extras y recargos, revisión y aprobación del pago.', esc($('#ttl') ? $('#ttl').textContent : ''), pend ? `${plural(pend,'alerta pendiente','alertas pendientes')}` : 'sin alertas pendientes', `<div class="mlinks"><span>Lote: ${st==='borrador'?'en preparación':st==='aprobado'?'aprobado':'cargado en Effi'}</span><span>${plural(act.length,'empleado','empleados')}</span></div>`)}
     ${card('empleados','--sec-empleados',ic('empleados'),'Personal','Empleados','Horas, saldo de la quincena y extras de cada persona.', null)}
@@ -2640,6 +2674,7 @@ document.addEventListener('change', ev => {
   if (ds.fk || ds.fv || ds.fd || ds.fh) { const i = +(ds.fk || ds.fv || ds.fd || ds.fh); const F = JSON.parse(JSON.stringify(fijas())); if (ds.fk) F[i].k = +ev.target.value; if (ds.fv) F[i].v = +ev.target.value; if (ds.fd) F[i].d = ev.target.value; if (ds.fh) F[i].hasta = ev.target.value || null; saveCfgDoc({ fijas: F }, 'Editó una deducción fija'); return; }
   if (ev.target.dataset && ev.target.dataset.fid) { const id = ev.target.dataset.fid, k = ev.target.dataset.fecha, F = JSON.parse(JSON.stringify(S.cfgDoc.fechas || {})); F[id] = F[id] || {}; F[id][k] = ev.target.value || null; const e = emps().find(x=>x.id===id); saveCfgDoc({ fechas: F }, `${e?e.n:id}: ${k} ${ev.target.value || 'sin fecha'}`); return; }
   if (ev.target.id === 'fCorte') { const v = ev.target.value; const info = pagoInfo(); saveLote({ corte: v && v < info.hasta ? v : null, estado: 'borrador' }, v && v < info.hasta ? 'Corte guardado: los días después del ' + fshort(v) + ' cuentan como cumplidos.' : 'Sin corte: se calcula la quincena completa.', 'Cambió la fecha de corte'); return; }
+  if (ev.target.dataset && ev.target.dataset.pz !== undefined) { const id = ev.target.dataset.pz, e = emps().find(x=>x.id===id); const d = Object.assign({}, S.cfgDoc.pausaEmp||{}); if (ev.target.value === '') delete d[id]; else d[id] = +ev.target.value; saveCfgDoc({pausaEmp:d}, `${e?e.n:id}: horario de ${ev.target.value?'4 marcaciones (30 min)':'6 marcaciones (45 min)'}`); return; }
   if (ev.target.dataset && ev.target.dataset.rd) { const id = ev.target.dataset.rd, e = emps().find(x=>x.id===id); const d = Object.assign({}, S.cfgDoc.descanso||{}); d[id] = +ev.target.value; saveCfgDoc({descanso:d}, `${e?e.n:id}: descanso el ${ev.target.options[ev.target.selectedIndex].text.toLowerCase()}`); return; }
   if (ev.target.dataset.act === 'soloAlertas') { S.soloAlertas = ev.target.checked; render(); }
 });
