@@ -473,7 +473,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;bor
 </head>
 <body>
 <header class="appbar"><div class="ab-in">
-  <div class="logo"><span class="mark" id="empSigla">N</span><div><b id="empNombre">Nómina</b><span id="empNit">Liquidación de nómina</span></div></div>
+  <div class="logo"><img class="mark" id="empSigla" src="/marca/plaza-hogar-icono.png" alt="" style="padding:0;object-fit:cover"><div><b id="empNombre">Nómina</b><span id="empNit">Liquidación de nómina</span></div></div>
   <div class="ab-period">
     <button class="pbtn" data-act="prev" aria-label="Pago anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button>
     <div class="plabel"><span class="pk">Periodo</span><b id="ttl"></b><span id="subttl"></span></div>
@@ -2734,7 +2734,7 @@ async function onPeriodChange(){ closeEmp(); S.ready = false; render(); await lo
   if (!S.db) $('#sidefoot').textContent = 'Sin base de datos compartida: los datos se guardan solo en este navegador.';
   try { S.cfgDoc = (await Store.get('config/general')) || {}; } catch(e){ S.cfgDoc = {}; }
   try { const sem = (await Store.get('config/semilla')) || {}; EMP = sem.EMP || []; ALIAS_DEF = sem.ALIAS_DEF || {}; REST_DEF = sem.REST_DEF || {}; FIJAS_DEF = sem.FIJAS_DEF || []; EXCL_DEF = sem.EXCL_DEF || []; EMPRESA = Object.assign(EMPRESA, sem.EMPRESA || {}); _emps = null; } catch(e){}
-  if (EMPRESA.nombre) { $('#empNombre').textContent = EMPRESA.nombre; $('#empNit').textContent = (EMPRESA.nit ? 'NIT ' + EMPRESA.nit + ', ' : '') + 'liquidación de nómina'; $('#empSigla').textContent = EMPRESA.sigla || EMPRESA.nombre.slice(0, 2).toUpperCase(); }
+  if (EMPRESA.nombre) { $('#empNombre').textContent = EMPRESA.nombre; $('#empNit').textContent = (EMPRESA.nit ? 'NIT ' + EMPRESA.nit + ', ' : '') + 'liquidación de nómina';  }
   try { S.effi.empleados = await Store.get('effi/empleados'); } catch(e){}
   await loadPeriod(); await Store.loadAudit();
   S.ready = true; render(); cargarPrimasGuardadas(); cargarPagosRecientes();
