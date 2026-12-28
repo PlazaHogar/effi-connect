@@ -65,5 +65,8 @@ verify_jwt = false
 [functions.cruce-effi]
 verify_jwt = false
 
+[functions.caja-effi]
+verify_jwt = false
+
 [functions.transferencias-leer]
 verify_jwt = false
