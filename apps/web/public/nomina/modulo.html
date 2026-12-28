@@ -2062,6 +2062,9 @@ function baseFija(per){ // salario fijo sin variables: base = (salario + auxilio
   const m = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || b - a)[0];
   if (cnt[m] < 2 || cnt[m] < rec.length / 2) return null;
   if (q.some(n => n.dev > m + 2)) return null;
+  const sinAus = q.filter(n => n.ini >= desde3 && !vac.has(n.ini) && (n.dAus == null || n.dAus === 0)).map(n => Math.round(n.dev));
+  const PL = PARAM_LEGAL[+q[q.length-1].ini.slice(0, 4)], minimo = PL ? Math.round((PL.smmlv + PL.aux) / 2) : null;
+  if (sinAus.some(v => Math.abs(v - m) > 2) && !(minimo && Math.abs(m - minimo) <= 2)) return null; // el salario cambió en los últimos 3 meses: promedio del año (CST art. 253); si fue por el aumento del mínimo, el salario nuevo
   return m * 2;
 }
 // el año completo es grande: se guarda compacto (una línea de texto por nómina y los textos repetidos en una tabla)
@@ -2199,7 +2202,7 @@ function calcPrimas(){
     r.parteReal = Math.round(r.baseMes * r.diasReal / 360); r.parteProy = r.prima - r.parteReal;
     r.proy = r.parteProy;
     const clas = clasificarAusencias(qs, vacP);
-    const ausT = (S.cfgDoc.ausTipo || {})[String(ced)], decNR = (S.cfgDoc.noRemDecision || {})[String(ced)];
+    const ausT = (S.cfgDoc.ausTipo || {})[String(ced)], decNR = (S.cfgDoc.noRemDecision || {})[String(ced)] || 'descontar'; // licencia no remunerada: se descuenta de la prima (CST art. 51, 53 y 306; documento de la empresa)
     if (clas && ausT && clas.sinConc.length) { // lo que gerencia confirmó de las ausencias sin concepto
       const d = clas.sinConc.reduce((s2, x) => s2 + x.d, 0);
       if (ausT === 'remunerada') clas.lic = d; else if (ausT === 'vacaciones') { clas.vac += d; clas.vacConf = d; } else { clas.noRem += d; clas.noRemPer.push(...clas.sinConc.map(x => x.per)); }
@@ -2213,7 +2216,7 @@ function calcPrimas(){
       if (!clas) r.alertas.push({ tema: 'Ausencias en Effi', accion: 'Validar tipo', det: `${plural(r.aus, 'día', 'días')} de ausencia. ${r.aus === 1 ? 'Se contó como trabajado: confirmar que fue' : 'Se contaron como trabajados: confirmar que fueron'} incapacidad o licencia remunerada. Sube el reporte de conceptos para clasificarlas.` });
       else {
         const ver = [clas.inc ? plural(clas.inc,'día de incapacidad','días de incapacidad') : '', clas.vac ? plural(clas.vac,'día de vacaciones','días de vacaciones') : '', clas.lic ? plural(clas.lic,'día de licencia remunerada (confirmado por gerencia)','días de licencia remunerada (confirmados por gerencia)') : ''].filter(Boolean).join(' y ');
-        if (clas.noRem && decNR) r.alertas.push({ tema: 'Ausencia no remunerada', accion: 'Aprobado', det: decNR === 'descontar' ? `${plural(clas.noRem,'día no remunerado','días no remunerados')} (${clas.noRemPer.join(', ')}): se descuenta${clas.noRem === 1 ? '' : 'n'} de la prima, ${cop(r.descNoRem)} menos.` : `${plural(clas.noRem,'día no remunerado','días no remunerados')} (${clas.noRemPer.join(', ')}): licencia no remunerada confirmada por gerencia; no se descuenta${clas.noRem === 1 ? '' : 'n'} de la prima (criterio preventivo, CST art. 53). Sí se descuenta${clas.noRem === 1 ? '' : 'n'} de cesantías e intereses; de vacaciones no.` });
+        if (clas.noRem && decNR) r.alertas.push({ tema: 'Ausencia no remunerada', accion: 'Aprobado', det: decNR === 'descontar' ? `${plural(clas.noRem,'día no remunerado','días no remunerados')} (${clas.noRemPer.join(', ')}): se descuenta${clas.noRem === 1 ? '' : 'n'} de la prima, ${cop(r.descNoRem)} menos.` : `${plural(clas.noRem,'día no remunerado','días no remunerados')} (${clas.noRemPer.join(', ')}): gerencia decidió no descontarlos de la prima. Sí se descuenta${clas.noRem === 1 ? '' : 'n'} de cesantías e intereses.` });
         else if (clas.noRem) r.alertas.push({ tema: 'Ausencia no remunerada', accion: 'Decidir', det: `${plural(clas.noRem,'día','días')} de ausencia no remunerada (${clas.noRemPer.join(', ')}). Se ${clas.noRem === 1 ? 'contó como trabajado' : 'contaron como trabajados'} (criterio preventivo). Si deciden descontarlos, la prima baja ${cop(Math.round(r.baseMes / 360))} por día.${ver ? ' Además: ' + ver + ', verificados.' : ''}` });
         if (clas.sinConc.length) r.alertas.push({ tema: 'Ausencias en Effi', accion: 'Validar tipo', det: `${clas.sinConc.map(x => plural(x.d,'día','días') + ' (' + x.per + ')').join(' y ')} de ausencia sin concepto en el reporte ni nómina de vacaciones: confirmar si fue licencia remunerada o no remunerada. Se contaron como trabajados.${ver && !clas.noRem ? ' Lo demás (' + ver + ') está verificado.' : ''}` });
         if (!clas.noRem && !clas.sinConc.length && ver) r.alertas.push({ tema: 'Ausencias en Effi', accion: 'Verificado', det: `Verificado: ${ver}. Cuentan como trabajados.${clas.vacConf ? ` De esos, ${clas.vacConf} días son vacaciones confirmadas por gerencia que en Effi no tienen nómina de vacaciones: revisar que Effi las descuente del saldo de vacaciones.` : ''}` });
@@ -2305,7 +2308,7 @@ const PRIMA_METODO = [
   ['Salario fijo', 'Sin horas extras, recargos ni comisiones en el semestre: base = salario + auxilio del mes. Así liquidó Effi la prima de junio de 2026 (los 14 casos de salario fijo cuadran exacto). Si el salario cambió en el semestre, se muestran el último salario y el promedio ponderado para que gerencia apruebe uno.'],
   ['Salario variable', 'Base real = promedio de lo devengado (salario, auxilio, extras, recargos y comisiones) en las quincenas completas sin novedades. Las quincenas con incapacidad, licencia o vacaciones no bajan la base: no se usa el valor reducido que paga la EPS o la ARL.'],
   ['Promedio', 'Por decisión de gerencia, la base de quien gana variable es el promedio de lo devengado hasta la última quincena liquidada (30 de noviembre), con todas sus variables, y ese promedio se aplica a todo el semestre, incluido diciembre. Después del 31 de diciembre se revisa con la nómina real.'],
-  ['Días', 'Desde el 1 de julio (o el 1 de enero), el ingreso o el inicio de la etapa práctica, hasta el fin del semestre o el retiro. Incapacidades, vacaciones, licencias y compensatorios no se descuentan. Las licencias no remuneradas tampoco, por criterio preventivo: se listan como alerta para validar.'],
+  ['Días', 'Desde el 1 de julio (o el 1 de enero), el ingreso o el inicio de la etapa práctica, hasta el fin del semestre o el retiro. Incapacidades, vacaciones, licencias pagadas y compensatorios no se descuentan. Las licencias no remuneradas y las suspensiones sí se descuentan (CST art. 51, 53 y 306), igual que en cesantías e intereses.'],
   ['Ingresos, retiros y reingresos', 'Quien ingresó en el semestre se liquida desde su ingreso. Quien se retiró recibe la prima en su liquidación final, no en la nómina semestral. Si alguien se retiró y volvió a ingresar, solo cuenta el contrato vigente.'],
   ['Aprendices SENA', 'Sin prima en etapa lectiva; con prima en etapa práctica o productiva, desde su inicio (Ley 2466 de 2025).'],
   ['Descuentos', 'A la prima no se le descuenta salud ni pensión.'],
@@ -2409,13 +2412,19 @@ function calcAnual(){
       const llenas = per.filter(n => n.t === '1' && !vacP.has(n.ini) && (n.dAus == null || (n.dAus === 0 && n.dLab === n.dNom)) && (n.dNom == null ? d360(n.ini, n.fin) >= 15 : n.dNom === 15)).map(n => n.dev);
       const PL = PARAM_LEGAL[y] || null;
       let b = r.fijo || (llenas.length ? Math.min(...llenas) * 2 : r.baseMes);
+      const I = conceptosIdx();
+      if (!r.fijo && I) { // salario variable con el reporte de conceptos: promedio del año de lo devengado sin horas extras ni trabajo en domingos y festivos (CST art. 192); entran comisiones, bonificaciones salariales y recargo nocturno ordinario
+        const qq = per.filter(n => n.t === '1' && !vacP.has(n.ini) && (n.dAus == null || (n.dAus === 0 && n.dLab === n.dNom)) && (n.dNom == null ? d360(n.ini, n.fin) >= 15 : n.dNom === 15) && (I.porNom[n.id] || []).length);
+        const vals = qq.map(n => n.dev - (I.porNom[n.id] || []).filter(c => /hora extra|dominic|festiv/i.test(c.tipo)).reduce((t, c) => t + c.total, 0));
+        if (vals.length >= 2) { b = vals.reduce((t, v) => t + v, 0) / vals.length * 2; r.vacProm = true; }
+      }
       if (PL && b <= 2 * PL.smmlv + PL.aux) b -= PL.aux;
       r.salBasico = Math.max(0, Math.round(b));
     }
     r.L = L;
     { const I = conceptosIdx(); r.noRem = 0; if (I) for (const n of per.filter(n => n.t === '1')) { const cs = (I.porNom[n.id] || []).map(c => c.tipo); if (cs.some(esNoRem)) r.noRem += cs.some(esIncap) ? cs.filter(esNoRem).length : (n.dAus || cs.filter(esNoRem).length); }
-      r.diasVac = r.dias; // vacaciones y prima no descuentan los días no remunerados (decisión de gerencia)
-      if (r.noRem && r.dias && !r.na) { const d0 = r.dias; r.dias = Math.max(0, d0 - r.noRem); r.ces = Math.round(r.ces * r.dias / d0); r.int = Math.round(r.ces * 0.12 * r.dias / 360); } } // la licencia no remunerada suspende el contrato: se descuenta de cesantías, intereses y vacaciones (CST art. 51 y 53)
+      r.diasVac = r.dias; // vacaciones: no se descuentan los días no remunerados (la ley lo permite pero no lo exige; criterio a favor del trabajador)
+      if (r.noRem && r.dias && !r.na) { const d0 = r.dias; r.dias = Math.max(0, d0 - r.noRem); r.ces = Math.round(r.ces * r.dias / d0); r.int = Math.round(r.ces * 0.12 * r.dias / 360); } } // la licencia no remunerada suspende el contrato: se descuenta de cesantías e intereses (CST art. 51 y 53)
     // prima del semestre en que se retiró (para la liquidación final)
     if (r.retiro) {
       const sIni = r.retiro.slice(5) >= '07-01' ? `${y}-07-01` : A0;
@@ -2470,7 +2479,7 @@ function calcVacaciones(){
 }
 function viewVacaciones(){
   const sem = semestreActual(), V = calcVacaciones(), y = sem.y;
-  const head = prestHead(`Vacaciones ${y}`, `15 días hábiles de descanso remunerado por cada año trabajado (CST art. 186), proporcionales al tiempo. Se pagan con el salario básico, sin auxilio de transporte ni horas extras. Los días hábiles son de lunes a sábado, sin domingos ni festivos.`, V);
+  const head = prestHead(`Vacaciones ${y}`, `15 días hábiles de descanso remunerado por cada año trabajado (CST art. 186), proporcionales al tiempo. Se pagan con el salario ordinario, sin auxilio de transporte, horas extras ni trabajo en domingos y festivos (CST art. 192). Quien gana variable: promedio del año, con comisiones, bonificaciones salariales y recargo nocturno (necesita el reporte de conceptos). Los días hábiles son de lunes a sábado, sin domingos ni festivos.`, V);
   if (!V) return head + `<section class="panel"><div class="empty"><b>Sin datos del año</b>Toca “Traer nóminas de Effi” para ver las vacaciones.</div></section>`;
   const act = V.rows.filter(r => !r.retiro && !r.excluido && !r.na);
   const rows = act.filter(r => matchQ(r.nombre, r.ced));
