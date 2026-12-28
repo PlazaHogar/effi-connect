@@ -578,10 +578,12 @@ function dayCalc(ctx, e, date) {
   const esPV = /venta|cajer/i.test(e.c || '');
   const pausaBase = df ? (cfg.pausaDomFest != null ? cfg.pausaDomFest : 15)
     : (wd === 6 && sedeHoy === 'DISTRIBUIDORA' && esPV) ? (cfg.pausaSabPV != null ? cfg.pausaSabPV : 30)
-    : (ctx.pausaEmp && ctx.pausaEmp[e.id] != null) ? +ctx.pausaEmp[e.id] : cfg.pausa;
-  // Horario de 10:00 a 5:30 (solo almuerzo de 30 min): 4 marcaciones. Si no está marcado en Ajustes, avisar.
-  if (!df && sedeHoy === 'DISTRIBUIDORA' && ts.length === 4 && !(ctx.pausaEmp && ctx.pausaEmp[e.id] != null) && !(wd === 6 && esPV) && !(aj && aj.pausaMin != null && aj.pausaMin !== ''))
-    r.alerts.push('Solo 4 marcaciones: si su horario es de 10:00 a 5:30 (almuerzo de 30 min), márcalo en Ajustes; hoy se le descontaron ' + cfg.pausa + ' min de pausa');
+    : (sedeHoy === 'DISTRIBUIDORA' && ts.length === 4 && ts[0] >= 570) ? 30 : cfg.pausa;
+  // Distribuidora tiene dos turnos que rotan cada semana: el de la mañana (9:00 a 4:50, 6 marcaciones, 45 min de pausa)
+  // y el de la tarde (10:00 a 5:30, 4 marcaciones, solo almuerzo de 30 min). Un día con 4 marcaciones y entrada desde
+  // las 9:30 es turno de la tarde. Con 4 marcaciones y entrada antes de las 9:30 faltan las del desayuno: se avisa.
+  if (!df && sedeHoy === 'DISTRIBUIDORA' && ts.length === 4 && ts[0] < 570 && !(wd === 6 && esPV) && !(aj && aj.pausaMin != null && aj.pausaMin !== ''))
+    r.alerts.push('Turno de la mañana con solo 4 marcaciones (faltan las del desayuno): se descontaron ' + cfg.pausa + ' min de pausa');
   const pausa = aj && aj.pausaMin != null && aj.pausaMin !== '' ? Math.max(0, +aj.pausaMin) : pausaBase, diario = Math.round(cfg.jornada / 6 * 60);
   r.pausaPermitida = pausa;
   // Minorista: la jornada empieza a las 6:00 en punto; lo marcado antes no se cuenta (ni como recargo nocturno).
@@ -855,7 +857,7 @@ function diaParcial(){
   const M = S.months[monthKey(d)]; const arch = (M && M.marcas && M.marcas.archivos) || [];
   return arch.some(f => f.creado === d) ? d : null;
 }
-const ctx = () => ({ cfg: cfg(), pausaEmp: S.cfgDoc.pausaEmp || {}, fest: festSet(), months: S.months, aus: ausMap(), rest: restMap(), corte: (S.lote && S.lote.corte) || autoCorte(), parcial: diaParcial() });
+const ctx = () => ({ cfg: cfg(), fest: festSet(), months: S.months, aus: ausMap(), rest: restMap(), corte: (S.lote && S.lote.corte) || autoCorte(), parcial: diaParcial() });
 let _emps = null, _empsKey = '';
 function emps(){
   const E = S.effi.empleados, key = (E && E.en) || '';
@@ -1751,7 +1753,7 @@ function viewAjustes(){
       <div class="field"><label for="cJ">Jornada semanal (horas)</label><input id="cJ" type="number" min="1" step="0.5" value="${c.jornada}"></div>
       <div class="field"><label for="cP">Pausa diaria que se descuenta (min)</label><input id="cP" type="number" min="0" step="1" value="${c.pausa}"></div>
       <div class="field"><label for="cPD">Pausa en domingos y festivos (min)</label><input id="cPD" type="number" min="0" step="1" value="${c.pausaDomFest}"><small>Solo desayuno.</small></div>
-      <div class="field"><label for="cPS">Pausa los sábados en distribuidora, punto de venta (min)</label><input id="cPS" type="number" min="0" step="1" value="${c.pausaSabPV}"><small>Asesores y cajeras. Bodega y las otras sedes: la pausa normal.</small></div>
+      <div class="field"><label for="cPS">Pausa los sábados en distribuidora, punto de venta (min)</label><input id="cPS" type="number" min="0" step="1" value="${c.pausaSabPV}"><small>Asesores y cajeras. Bodega y las otras sedes: la pausa normal. En distribuidora, los días con 4 marcaciones y entrada desde las 9:30 (turno de 10:00 a 5:30) se descuentan 30 min.</small></div>
       <div class="field"><label for="cIM">Hora de inicio en minorista</label><input id="cIM" type="time" value="${tm(c.inicioMinorista!=null?c.inicioMinorista:360)}"><small>Lo marcado antes de esta hora no se cuenta ni tiene recargo nocturno.</small></div>
       <div class="field"><label for="cF">Horas que vale un festivo de descanso</label><input id="cF" type="number" min="0" step="0.5" value="${c.horasFestivo}"></div>
       <div class="field"><label for="cDv">Divisor del valor de la hora</label><input id="cDv" type="number" min="1" step="1" value="${c.divisor}"><small>Solo para el valor estimado. Salario ÷ ${c.divisor}.</small></div>
@@ -1791,10 +1793,9 @@ function viewAjustes(){
     <div class="row-actions"><button class="btn primary" data-act="addfija">Agregar deducción fija</button></div></div></section>
   <section class="panel"><div class="panel-h"><div class="grow"><h2>Historial de cambios</h2><p>Quién cargó, ajustó o aprobó cada cosa.</p></div><button class="btn" data-act="audit">Ver historial</button></div></section>
   <section class="panel"><div class="panel-h"><div class="grow"><h2>Quién recibe horas extras</h2><p>Lista fija. Quien no recibe extras aparece solo como información. Si entra alguien nuevo, pídele a Claude que lo agregue.</p></div></div>
-    <div class="scroll"><table><thead><tr><th>Empleado</th><th>Sede</th><th>Cargo</th><th class="n">Salario</th><th>Día de descanso</th><th>Horario</th><th>Ingreso</th><th>Retiro</th><th>Recibe extras</th></tr></thead><tbody>
+    <div class="scroll"><table><thead><tr><th>Empleado</th><th>Sede</th><th>Cargo</th><th class="n">Salario</th><th>Día de descanso</th><th>Ingreso</th><th>Retiro</th><th>Recibe extras</th></tr></thead><tbody>
     ${list.map(e=>`<tr><td class="who"><b>${esc(e.n)}</b><span>${esc(e.id)}${e.nuevo?', nuevo en Effi':''}</span></td><td><span class="tag ${esc(e.s)}">${esc(cap(e.s))}</span></td><td class="small">${esc(e.c)}</td><td class="n num">${e.sal?cop(e.sal):'<span class="muted small">Sin dato</span>'}</td>
       <td><select class="rdsel" data-rd="${esc(e.id)}" aria-label="Día de descanso de ${esc(e.n)}">${['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'].map((n,i)=>`<option value="${i}" ${+(restMap()[e.id]??0)===i?'selected':''}>${n}</option>`).join('')}</select></td>
-      <td><select class="rdsel" data-pz="${esc(e.id)}" aria-label="Horario de ${esc(e.n)}">${[['','6 marcaciones · 45 min de pausa'],['30','4 marcaciones · 30 min (10:00 a 5:30)']].map(([v,l])=>`<option value="${v}" ${String((S.cfgDoc.pausaEmp||{})[e.id]??'')===v?'selected':''}>${l}</option>`).join('')}</select></td>
       <td><input type="date" class="rdsel" data-fecha="ingreso" data-fid="${esc(e.id)}" value="${esc(e.ingreso||'')}" aria-label="Fecha de ingreso de ${esc(e.n)}"></td>
       <td><input type="date" class="rdsel" data-fecha="retiro" data-fid="${esc(e.id)}" value="${esc(e.retiro||'')}" aria-label="Fecha de retiro de ${esc(e.n)}"></td>
       <td>${e.ap?'<span class="muted small">Aprendiz, solo control</span>':`<button class="toggle" role="switch" aria-checked="${recibeExtras(e)}" aria-label="${esc(e.n)} recibe horas extras" data-tog="${esc(e.id)}"></button>`}</td></tr>`).join('')}
@@ -2674,7 +2675,6 @@ document.addEventListener('change', ev => {
   if (ds.fk || ds.fv || ds.fd || ds.fh) { const i = +(ds.fk || ds.fv || ds.fd || ds.fh); const F = JSON.parse(JSON.stringify(fijas())); if (ds.fk) F[i].k = +ev.target.value; if (ds.fv) F[i].v = +ev.target.value; if (ds.fd) F[i].d = ev.target.value; if (ds.fh) F[i].hasta = ev.target.value || null; saveCfgDoc({ fijas: F }, 'Editó una deducción fija'); return; }
   if (ev.target.dataset && ev.target.dataset.fid) { const id = ev.target.dataset.fid, k = ev.target.dataset.fecha, F = JSON.parse(JSON.stringify(S.cfgDoc.fechas || {})); F[id] = F[id] || {}; F[id][k] = ev.target.value || null; const e = emps().find(x=>x.id===id); saveCfgDoc({ fechas: F }, `${e?e.n:id}: ${k} ${ev.target.value || 'sin fecha'}`); return; }
   if (ev.target.id === 'fCorte') { const v = ev.target.value; const info = pagoInfo(); saveLote({ corte: v && v < info.hasta ? v : null, estado: 'borrador' }, v && v < info.hasta ? 'Corte guardado: los días después del ' + fshort(v) + ' cuentan como cumplidos.' : 'Sin corte: se calcula la quincena completa.', 'Cambió la fecha de corte'); return; }
-  if (ev.target.dataset && ev.target.dataset.pz !== undefined) { const id = ev.target.dataset.pz, e = emps().find(x=>x.id===id); const d = Object.assign({}, S.cfgDoc.pausaEmp||{}); if (ev.target.value === '') delete d[id]; else d[id] = +ev.target.value; saveCfgDoc({pausaEmp:d}, `${e?e.n:id}: horario de ${ev.target.value?'4 marcaciones (30 min)':'6 marcaciones (45 min)'}`); return; }
   if (ev.target.dataset && ev.target.dataset.rd) { const id = ev.target.dataset.rd, e = emps().find(x=>x.id===id); const d = Object.assign({}, S.cfgDoc.descanso||{}); d[id] = +ev.target.value; saveCfgDoc({descanso:d}, `${e?e.n:id}: descanso el ${ev.target.options[ev.target.selectedIndex].text.toLowerCase()}`); return; }
   if (ev.target.dataset.act === 'soloAlertas') { S.soloAlertas = ev.target.checked; render(); }
 });
