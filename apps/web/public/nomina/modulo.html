@@ -578,7 +578,7 @@ function dayCalc(ctx, e, date) {
   const esPV = /venta|cajer/i.test(e.c || '');
   const pausaBase = df ? (cfg.pausaDomFest != null ? cfg.pausaDomFest : 15)
     : (wd === 6 && sedeHoy === 'DISTRIBUIDORA' && esPV) ? (cfg.pausaSabPV != null ? cfg.pausaSabPV : 30)
-    : (sedeHoy === 'DISTRIBUIDORA' && ts.length === 4 && ts[0] >= 570) ? 30 : cfg.pausa;
+    : (sedeHoy === 'DISTRIBUIDORA' && ts.length <= 4 && ts[0] >= 570) ? 30 : cfg.pausa;
   // Distribuidora tiene dos turnos que rotan cada semana: el de la mañana (9:00 a 4:50, 6 marcaciones, 45 min de pausa)
   // y el de la tarde (10:00 a 5:30, 4 marcaciones, solo almuerzo de 30 min). Un día con 4 marcaciones y entrada desde
   // las 9:30 es turno de la tarde. Con 4 marcaciones y entrada antes de las 9:30 faltan las del desayuno: se avisa.
@@ -594,7 +594,12 @@ function dayCalc(ctx, e, date) {
     r.ts = ts;
   }
   if (ts.length % 2 === 1) {
-    const est = ts.length >= 2 ? Math.min(Math.max(0, ts[ts.length - 1] - ts[0] - pausa), diario) : 0;
+    // falta una marcación (casi siempre la salida): se cuentan los tramos completos (entrada→salida a comer, regreso→…)
+    // y se descuenta solo la pausa que aún no se ve tomada. Ej.: 9:55, 14:00, 14:31 = 9:55 a 14:00 = 4 h 5 min.
+    let par = 0, huecos = 0;
+    for (let i = 0; i + 1 < ts.length; i += 2) par += ts[i + 1] - ts[i];
+    for (let i = 2; i < ts.length; i += 2) huecos += ts[i] - ts[i - 1];
+    const est = ts.length >= 2 ? Math.min(Math.max(0, par - Math.max(0, pausa - huecos)), diario) : 0;
     if (est > 0) r.segs.push({ min: est, noct: false, df, sinExtra: true });
     r.trab = est;
     r.estado = aj && aj.revisado ? 'revisada' : 'incompleta';
@@ -1505,6 +1510,7 @@ function tablaNovedades(wb){
   const H = best.rows[best.hi].map(c => String(c||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim());
   const col = re => H.findIndex(h => re.test(h));
   const cE = col(/^EMPLEADO/), cA = col(/^ADELANT/), cC = col(/^COMPRA/), cD = col(/^DANO/), cO = col(/^OTRO/), cB = col(/BONIF|COMISION/);
+  const cM = col(/MARCAC/), cAu = H.findIndex((h, i) => i !== cM && /AUSEN|^NOVEDAD/.test(h));
   const num = v => { if (v == null || v === '') return 0; if (typeof v === 'number') return Math.round(v); const s = String(v).replace(/[^0-9,.-]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',', '.'); return Math.round(+s || 0); };
   const directos = [], otros = [];
   for (const r of best.rows.slice(best.hi + 1)) {
@@ -1517,8 +1523,32 @@ function tablaNovedades(wb){
     if (cD >= 0 && num(r[cD]) > 0) directos.push({ tipo:'deduccion', subtipo:'daños', cedula:ced, nombre, valor:num(r[cD]), detalle:'' });
     if (cB >= 0 && num(r[cB]) > 0) directos.push({ tipo:'bonificacion', cedula:ced, nombre, valor:num(r[cB]), detalle:'Bonificación' });
     if (cO >= 0 && r[cO] != null && String(r[cO]).trim()) otros.push(`${nombre}${ced?' ('+ced+')':''}: ${String(r[cO]).replace(/\s+/g,' ').trim()}`);
+    if (cAu >= 0 && r[cAu] != null && String(r[cAu]).trim()) {
+      const txt = String(r[cAu]).replace(/\s+/g,' ').trim(), au = ausDeTexto(txt, info);
+      if (au.length) au.forEach(a => directos.push({ ...a, cedula:ced, nombre, detalle: txt }));
+      else otros.push(`${nombre}${ced?' ('+ced+')':''} [columna AUSENCIAS]: ${txt}`);
+    }
+    if (cM >= 0 && r[cM] != null && String(r[cM]).trim()) otros.push(`${nombre}${ced?' ('+ced+')':''} [columna NOVEDADES DE MARCACIÓN]: ${String(r[cM]).replace(/\s+/g,' ').trim()}`);
   }
   return { hoja: best.sn, directos, otros };
+}
+/* Códigos de la columna de ausencias: "NR 1", "NR 1 Y 13", "INC 12-13", "VAC 5 AL 21", "ING 3", "RET 19". Días del mes del pago. */
+function ausDeTexto(txt, info){
+  const T = String(txt).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const tipos = { INC:'Incapacidad por enfermedad general', VAC:'Vacaciones disfrutadas', VACA:'Vacaciones disfrutadas', NR:'Licencia no remunerada', SUS:'Suspensión laboral', CAL:'Calamidad doméstica' };
+  const ym = info.desde.slice(0, 8), ult = new Date(Date.UTC(+info.desde.slice(0,4), +info.desde.slice(5,7), 0)).getUTCDate(), out = [];
+  const fecha = d => d >= 1 && d <= ult ? ym + String(d).padStart(2, '0') : null;
+  const re = /\b(INC|VACA|VAC|NR|SUS|CAL|ING|RET)\b\.?\s*:?\s*([0-9][0-9\s,\-YAL\/]*)/g; let m;
+  while ((m = re.exec(T))) {
+    const cod = m[1], expr = m[2].replace(/\bAL\b|\bA\b/g, '-').replace(/\bY\b|\//g, ',');
+    for (const part of expr.split(',').map(x => x.trim()).filter(Boolean)) {
+      const nums = (part.match(/\d{1,2}/g) || []).map(Number); if (!nums.length) continue;
+      const a = fecha(nums[0]), b = fecha(nums.length > 1 && /-/.test(part) ? nums[nums.length - 1] : nums[0]); if (!a || !b) continue;
+      if (cod === 'ING' || cod === 'RET') out.push({ tipo: cod === 'ING' ? 'ingreso' : 'retiro', desde: a });
+      else out.push({ tipo:'ausencia', subtipo: tipos[cod], desde: a <= b ? a : b, hasta: a <= b ? b : a });
+    }
+  }
+  return out;
 }
 function viewImport(){
   const I = S.imp;
@@ -1529,7 +1559,7 @@ function viewImport(){
     const opts = id => `<option value="">Elegir empleado…</option>` + emps().filter(e=>!e.ap).map(e=>`<option value="${esc(e.id)}" ${e.id===id?'selected':''}>${esc(e.n)}</option>`).join('');
     const rowsI = I.items.map((it,i) => {
       const ign = it.tipo === 'ignorado' || it.tipo === 'duda';
-      const desc = it.tipo==='ausencia' ? `${esc(it.subtipo||'Ausencia')} · ${esc(it.desde||'?')} al ${esc(it.hasta||'?')}` : it.tipo==='extra' ? `${esc((CONC[it.concepto]||{}).n||'Horas')} · ${esc(it.horas)} h` : (it.tipo==='ingreso'||it.tipo==='retiro') ? `${it.tipo==='ingreso'?'Ingreso':'Retiro'} el ${esc(it.desde||'?')}` : it.tipo==='bonificacion' ? `Bonificación o comisión · ${cop(+it.valor||0)}` : it.tipo==='deduccion' ? `Deducción ${esc(it.subtipo||'')} · ${cop(+it.valor||0)}` : esc(it.motivo_ignorado || it.detalle || 'Sin acción');
+      const desc = it.tipo==='ausencia' ? `${esc(it.subtipo||'Ausencia')} · ${esc(it.desde||'?')} al ${esc(it.hasta||'?')}` : it.tipo==='extra' ? `${esc((CONC[it.concepto]||{}).n||'Horas')} · ${esc(it.horas)} h` : (it.tipo==='ingreso'||it.tipo==='retiro') ? `${it.tipo==='ingreso'?'Ingreso':'Retiro'} el ${esc(it.desde||'?')}` : it.tipo==='marcacion' ? `Marcación que faltó · ${esc(it.desde||'?')} a las ${esc(it.hora||'?')}` : it.tipo==='compensa' ? `Día sin marcar pagado con tiempo extra · ${esc(it.desde||'?')}` : it.tipo==='bonificacion' ? `Bonificación o comisión · ${cop(+it.valor||0)}` : it.tipo==='deduccion' ? `Deducción ${esc(it.subtipo||'')} · ${cop(+it.valor||0)}` : esc(it.motivo_ignorado || it.detalle || 'Sin acción');
       return `<tr ${ign?'style="opacity:.6"':''}><td><input type="checkbox" data-impchk="${i}" ${it.sel?'checked':''} ${ign?'disabled':''} aria-label="Incluir"></td>
         <td class="small">${esc(it.nombre||'')}</td>
         <td>${ign?'<span class="muted">—</span>':`<select class="rdsel" data-impemp="${i}">${opts(it.cedula)}</select>`}</td>
@@ -1582,9 +1612,13 @@ Reglas:
 - Si dice descontar algo en la próxima quincena, NO lo incluyas: ponlo como "ignorado".
 - tipo "duda" para códigos o datos que no entiendas (ej. DF, PD); explica en detalle.
 - Una fila del documento puede dar varias novedades (ej. una compra y una incapacidad): crea un elemento por cada una.
+- Columna NOVEDADES DE MARCACIÓN (o textos parecidos): si dice a qué hora entró, salió o volvió de comer porque no marcó (ej. "el 9 sale a las 18:03 y no marca salida"), crea un tipo "marcacion" con la fecha en "desde" y la hora en "hora" (HH:MM, 24 horas). Si menciona varias horas, un elemento por cada hora.
+- Si dice que un día sin marcar se paga con tiempo extra, que se descuenta del tiempo extra o que se completa con horas extra (ej. "el 5 lo paga con tiempo extra"), crea un tipo "compensa" con la fecha en "desde": ese día se paga normal y se descuenta de sus horas extra.
+- Si dice que la empresa asume el tiempo o que el día se paga sin descontar, crea un tipo "ausencia" de subtipo Permiso remunerado en esa fecha.
+- Columna AUSENCIAS: NR 1 = no remunerado el día 1; INC 12-13 = incapacidad del 12 al 13.
 - Ignora cualquier novedad que no corresponda a la quincena actual.
 Responde SOLO con JSON, sin texto adicional, con esta forma:
-{"items":[{"tipo":"","cedula":"","nombre":"como aparece en el documento","subtipo":"","desde":"","hasta":"","valor":0,"horas":0,"concepto":0,"detalle":"","motivo_ignorado":""}]}
+{"items":[{"tipo":"","cedula":"","nombre":"como aparece en el documento","subtipo":"","desde":"","hasta":"","hora":"","valor":0,"horas":0,"concepto":0,"detalle":"","motivo_ignorado":""}]}
 
 DOCUMENTO:
 ${textos.join('\n\n') || '(solo imágenes)'}`;
@@ -1605,7 +1639,8 @@ ${textos.join('\n\n') || '(solo imágenes)'}`;
 async function agregarImportadas(){
   const I = S.imp; if (!I || !I.items) return;
   const info = pagoInfo(); let aus = ((S.lote && S.lote.ausencias) || []).slice(), man = manuales().slice(); const F = JSON.parse(JSON.stringify(S.cfgDoc.fechas || {}));
-  let nA = 0, nM = 0, nF = 0, salt = 0; const t0 = Date.now();
+  let nA = 0, nM = 0, nF = 0, nJ = 0, salt = 0; const t0 = Date.now(); const AJ = {};
+  const ajDe = (id, fecha) => { const mk = monthKey(fecha), M = S.months[mk] || {}; if (!AJ[mk]) { AJ[mk] = JSON.parse(JSON.stringify(M.ajustes || { emp:{} })); AJ[mk].emp = AJ[mk].emp || {}; } const A = AJ[mk]; A.emp[id] = A.emp[id] || {}; const dd = fecha.slice(8); A.emp[id][dd] = A.emp[id][dd] || {}; return { aj: A.emp[id][dd], raw: (M.marcas && M.marcas.emp && M.marcas.emp[id] && M.marcas.emp[id][dd]) || [] }; };
   for (const [i, it] of I.items.entries()) {
     if (!it.sel || !it.cedula) continue;
     const e = emps().find(x => x.id === it.cedula); if (!e) { salt++; continue; }
@@ -1625,11 +1660,21 @@ async function agregarImportadas(){
       man.push({ mid: 'm' + (t0 + i), cedula: e.id, nombre: e.n, empleado: e.t, t_concepto: k, concepto: CONC[k].n, cantidad: Math.round(h * 100) / 100, valor_estimado: Math.round(valorConcepto(ctx(), e, k, h * 60)), detalle: it.detalle || 'Reportado por el administrador', fecha_inicio: info.desde, fecha_fin: info.hasta }); nM++;
     } else if (it.tipo === 'ingreso' || it.tipo === 'retiro') {
       if (!it.desde) { salt++; continue; } F[e.id] = F[e.id] || {}; F[e.id][it.tipo] = it.desde; nF++;
+    } else if (it.tipo === 'marcacion') {
+      const t = parseT(String(it.hora || '').replace('.', ':')); if (!it.desde || t == null) { salt++; continue; }
+      const { aj, raw } = ajDe(e.id, it.desde); const base = Array.isArray(aj.marcas) ? aj.marcas : raw;
+      if (!base.some(x => parseT(x) === t)) aj.marcas = base.concat([tm(t)]).sort((a, b) => parseT(a) - parseT(b));
+      aj.nota = ((aj.nota ? aj.nota + ' · ' : '') + 'Novedad: ' + (it.detalle || 'marcación ' + tm(t))).slice(0, 240); aj.por = S.uid || ''; aj.en = new Date().toISOString(); nJ++;
+    } else if (it.tipo === 'compensa') {
+      if (!it.desde) { salt++; continue; }
+      const { aj } = ajDe(e.id, it.desde); aj.revisado = true; aj.compensaExtra = true;
+      aj.nota = ((aj.nota ? aj.nota + ' · ' : '') + 'Se paga con tiempo extra' + (it.detalle ? ': ' + it.detalle : '')).slice(0, 240); aj.por = S.uid || ''; aj.en = new Date().toISOString(); nJ++;
     }
   }
   if (nF) await saveCfgDoc({ fechas: F }, `Fechas de ingreso o retiro desde archivo (${nF})`);
+  for (const [mk, A] of Object.entries(AJ)) { try { await Store.set('ajustes/' + mk, A); (S.months[mk] = S.months[mk] || { marcas:{emp:{},nombres:{},archivos:[]} }).ajustes = A; } catch (err) { toast(writeErr(err)); return; } }
   S.imp = null;
-  await saveLote({ ausencias: aus, manuales: man, estado: 'borrador' }, `Agregadas: ${plural(nA,'ausencia','ausencias')}, ${plural(nM,'novedad','novedades')}${nF?`, ${plural(nF,'fecha','fechas')} de ingreso o retiro`:''}${salt?`. ${plural(salt,'fila omitida','filas omitidas')} (repetida, sin fecha o sin valor)`:''}.`, `Cargó novedades desde archivo: ${nA} ausencias, ${nM} novedades`);
+  await saveLote({ ausencias: aus, manuales: man, estado: 'borrador' }, `Agregadas: ${plural(nA,'ausencia','ausencias')}, ${plural(nM,'novedad','novedades')}${nJ?`, ${plural(nJ,'día corregido','días corregidos')} (marcaciones o pagados con tiempo extra)`:''}${nF?`, ${plural(nF,'fecha','fechas')} de ingreso o retiro`:''}${salt?`. ${plural(salt,'fila omitida','filas omitidas')} (repetida, sin fecha o sin valor)`:''}.`, `Cargó novedades desde archivo: ${nA} ausencias, ${nM} novedades`);
 }
 function viewFijasInfo(){
   const L = fijas().map(f => ({ f, e: emps().find(x => x.id === f.c) })).filter(x => x.e && matchQ(x.e.n, x.e.id));
