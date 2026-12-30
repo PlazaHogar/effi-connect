@@ -881,7 +881,7 @@ const ctx = () => ({ cfg: cfg(), fest: festSet(), months: S.months, aus: ausMap(
 let _emps = null, _empsKey = '';
 function emps(){
   const E = S.effi.empleados, key = (E && E.en) || '';
-  const mkK = Object.keys(S.months || {}).sort().join(',');
+  const mkK = Object.keys(S.months || {}).sort().join(',') + JSON.stringify(S.cfgDoc.salarios || {}) + S.anio;
   if (_emps && _empsKey === key + mkK + JSON.stringify(S.cfgDoc.fechas || {}) + JSON.stringify(excluidos())) return _emps;
   const base = EMP.map(e => Object.assign({}, e));
   if (E && E.lista) {
@@ -897,6 +897,9 @@ function emps(){
   }
   const fe = S.cfgDoc.fechas || {};
   for (const e of base) { if (fe[e.id]) { e.ingreso = fe[e.id].ingreso || null; e.retiro = fe[e.id].retiro || null; } }
+  // Salarios registrados en el panel (los nuevos no traen salario por la API de Effi): número o "smmlv" (salario mínimo del año).
+  const sl = S.cfgDoc.salarios || {};
+  for (const e of base) if (sl[e.id]) { const PL = PARAM_LEGAL[S.anio] || PARAM_LEGAL[Math.max(...Object.keys(PARAM_LEGAL).map(Number))]; e.sal = sl[e.id] === 'smmlv' ? PL.smmlv : +sl[e.id]; }
   for (const e of base) if (e.nuevo && !e.ingreso) { const p = primeraMarca(e.id); if (p) { e.ingreso = p; e.ingresoProv = true; } }
   _emps = base.filter(e => !e.inactivo && !esExcluido(e.id)); _empsKey = key + mkK + JSON.stringify(fe) + JSON.stringify(excluidos()); return _emps;
 }
