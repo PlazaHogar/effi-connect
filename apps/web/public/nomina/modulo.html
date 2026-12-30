@@ -1574,7 +1574,7 @@ function viewImport(){
     const opts = id => `<option value="">Elegir empleado…</option>` + emps().filter(e=>!e.ap).map(e=>`<option value="${esc(e.id)}" ${e.id===id?'selected':''}>${esc(e.n)}</option>`).join('');
     const rowsI = I.items.map((it,i) => {
       const ign = it.tipo === 'ignorado' || it.tipo === 'duda';
-      const desc = it.tipo==='ausencia' ? `${esc(it.subtipo||'Ausencia')} · ${esc(it.desde||'?')} al ${esc(it.hasta||'?')}` : it.tipo==='extra' ? `${esc((CONC[it.concepto]||{}).n||'Horas')} · ${esc(it.horas)} h` : (it.tipo==='ingreso'||it.tipo==='retiro') ? `${it.tipo==='ingreso'?'Ingreso':'Retiro'} el ${esc(it.desde||'?')}` : it.tipo==='marcacion' ? `Marcación que faltó · ${esc(it.desde||'?')} a las ${esc(it.hora||'?')}` : it.tipo==='compensa' ? `Día sin marcar pagado con tiempo extra · ${esc(it.desde||'?')}` : it.tipo==='bonificacion' ? `Bonificación o comisión · ${cop(+it.valor||0)}` : it.tipo==='deduccion' ? `Deducción ${esc(it.subtipo||'')} · ${cop(+it.valor||0)}` : esc(it.motivo_ignorado || it.detalle || 'Sin acción');
+      const desc = it.tipo==='ausencia' ? `${esc(it.subtipo||'Ausencia')} · ${esc(it.desde||'?')} al ${esc(it.hasta||'?')}` : it.tipo==='extra' ? `${esc((CONC[it.concepto]||{}).n||'Horas')} · ${esc(it.horas)} h` : (it.tipo==='ingreso'||it.tipo==='retiro') ? `${it.tipo==='ingreso'?'Ingreso':'Retiro'} el ${esc(it.desde||'?')}` : it.tipo==='marcacion' ? `Marcación que faltó · ${esc(it.desde||'?')} a las ${esc(it.hora||'?')}` : it.tipo==='compensa' ? `Día sin marcar pagado con tiempo extra · ${esc(it.desde||'?')}` : it.tipo==='regalo' ? `Horas regaladas por la empresa · ${esc(it.desde||'?')} · ${esc(it.horas)} h` : it.tipo==='bonificacion' ? `Bonificación o comisión · ${cop(+it.valor||0)}` : it.tipo==='deduccion' ? `Deducción ${esc(it.subtipo||'')} · ${cop(+it.valor||0)}` : esc(it.motivo_ignorado || it.detalle || 'Sin acción');
       return `<tr ${ign?'style="opacity:.6"':''}><td><input type="checkbox" data-impchk="${i}" ${it.sel?'checked':''} ${ign?'disabled':''} aria-label="Incluir"></td>
         <td class="small">${esc(it.nombre||'')}</td>
         <td>${ign?'<span class="muted">—</span>':`<select class="rdsel" data-impemp="${i}">${opts(it.cedula)}</select>`}</td>
@@ -1630,6 +1630,8 @@ Reglas:
 - Columna NOVEDADES DE MARCACIÓN (o textos parecidos): si dice a qué hora entró, salió o volvió de comer porque no marcó (ej. "el 9 sale a las 18:03 y no marca salida"), crea un tipo "marcacion" con la fecha en "desde" y la hora en "hora" (HH:MM, 24 horas). Si menciona varias horas, un elemento por cada hora.
 - Si dice que un día sin marcar se paga con tiempo extra, que se descuenta del tiempo extra o que se completa con horas extra (ej. "el 5 lo paga con tiempo extra"), crea un tipo "compensa" con la fecha en "desde": ese día se paga normal y se descuenta de sus horas extra.
 - Si dice que la empresa asume el tiempo o que el día se paga sin descontar, crea un tipo "ausencia" de subtipo Permiso remunerado en esa fecha.
+- "Permiso remunerado" = ausencia Permiso remunerado (se pagan las 7 h). "Permiso no remunerado, paga con extras" (o que lo completa o lo paga con horas extra) = SOLO un tipo "compensa" en esa fecha, NUNCA además una ausencia. "No remunerado" o "NR" sin mencionar horas extra = ausencia Licencia no remunerada (día sin pago).
+- Si dice que la empresa regaló o asume unas horas (ej. "la empresa le regaló 2 horas"), crea un tipo "regalo" con la fecha en "desde" y las horas en "horas": se pagan esas horas y el resto del día se trabaja o se descuenta de las horas extra.
 - Columna AUSENCIAS: NR 1 = no remunerado el día 1; INC 12-13 = incapacidad del 12 al 13.
 - Ignora cualquier novedad que no corresponda a la quincena actual.
 Responde SOLO con JSON, sin texto adicional, con esta forma:
@@ -1661,6 +1663,8 @@ async function agregarImportadas(){
     const e = emps().find(x => x.id === it.cedula); if (!e) { salt++; continue; }
     if (it.tipo === 'ausencia') {
       const desde = it.desde, hasta = it.hasta || it.desde; if (!desde) { salt++; continue; }
+      // un día que se paga con horas extra o con horas regaladas no se carga además como ausencia
+      if (I.items.some(o => o.sel && o.cedula === e.id && (o.tipo === 'compensa' || o.tipo === 'regalo') && o.desde >= desde && o.desde <= hasta)) { salt++; continue; }
       if (aus.some(a => a.cedula === e.id && a.desde <= hasta && a.hasta >= desde)) { salt++; continue; }
       const t = TIPOS_AUS.find(x => x[0] === it.subtipo) || TIPOS_AUS.find(x => it.subtipo && x[0].toLowerCase().includes(String(it.subtipo).toLowerCase().split(' ')[0])) || ['Permiso remunerado', 100];
       aus.push({ aid: 'a' + (t0 + i), cedula: e.id, nombre: e.n, empleado: e.t, sede: e.s, tipo: t[0], desde, hasta, pct: t[1], desc: it.detalle || t[0] }); nA++;
@@ -1680,6 +1684,10 @@ async function agregarImportadas(){
       const { aj, raw } = ajDe(e.id, it.desde); const base = Array.isArray(aj.marcas) ? aj.marcas : raw;
       if (!base.some(x => parseT(x) === t)) aj.marcas = base.concat([tm(t)]).sort((a, b) => parseT(a) - parseT(b));
       aj.nota = ((aj.nota ? aj.nota + ' · ' : '') + 'Novedad: ' + (it.detalle || 'marcación ' + tm(t))).slice(0, 240); aj.por = S.uid || ''; aj.en = new Date().toISOString(); nJ++;
+    } else if (it.tipo === 'regalo') {
+      const h = +it.horas; if (!it.desde || !(h > 0)) { salt++; continue; }
+      const { aj } = ajDe(e.id, it.desde); aj.permisoMin = Math.round(h * 60); aj.permisoPagado = true; aj.revisado = true;
+      aj.nota = ((aj.nota ? aj.nota + ' · ' : '') + 'La empresa regaló ' + h + ' h' + (it.detalle ? ': ' + it.detalle : '')).slice(0, 240); aj.por = S.uid || ''; aj.en = new Date().toISOString(); nJ++;
     } else if (it.tipo === 'compensa') {
       if (!it.desde) { salt++; continue; }
       const { aj } = ajDe(e.id, it.desde); aj.revisado = true; aj.compensaExtra = true;
