@@ -881,19 +881,49 @@ const ctx = () => ({ cfg: cfg(), fest: festSet(), months: S.months, aus: ausMap(
 let _emps = null, _empsKey = '';
 function emps(){
   const E = S.effi.empleados, key = (E && E.en) || '';
-  if (_emps && _empsKey === key + JSON.stringify(S.cfgDoc.fechas || {}) + JSON.stringify(excluidos())) return _emps;
+  const mkK = Object.keys(S.months || {}).sort().join(',');
+  if (_emps && _empsKey === key + mkK + JSON.stringify(S.cfgDoc.fechas || {}) + JSON.stringify(excluidos())) return _emps;
   const base = EMP.map(e => Object.assign({}, e));
   if (E && E.lista) {
     const byId = {}; for (const x of E.lista) byId[x.id] = x;
     for (const e of base) { const x = byId[e.id]; if (x) { e.s = x.s || e.s; e.t = x.t || e.t; if (x.activo === false) e.inactivo = true; } }
     const known = new Set(base.map(e => e.id));
-    for (const x of E.lista) if (!known.has(x.id) && x.activo && x.nomina) base.push({ id:x.id, t:x.t, n:x.n, c:x.c||'', s:x.s||'DISTRIBUIDORA', sal:0, x:false, ap:false, nuevo:true });
+    // Empleados nuevos en Effi: reciben horas extra los cargos de salario mínimo (asesores, cajeras, auxiliares de bodega);
+    // los aprendices no. Sin fecha de ingreso registrada se toma la primera marcación del huellero (por confirmar).
+    for (const x of E.lista) if (!known.has(x.id) && x.activo && x.nomina) {
+      const ap = /aprendiz|sena/i.test(x.c || ''), ext = !ap && /auxiliar de bodega|bodeg|asesor|cajer|vendedor/i.test(x.c || '');
+      base.push({ id:x.id, t:x.t, n:x.n, c:x.c||'', s:x.s||'DISTRIBUIDORA', sal:0, x:ext, ap, nuevo:true });
+    }
   }
   const fe = S.cfgDoc.fechas || {};
   for (const e of base) { if (fe[e.id]) { e.ingreso = fe[e.id].ingreso || null; e.retiro = fe[e.id].retiro || null; } }
-  _emps = base.filter(e => !e.inactivo && !esExcluido(e.id)); _empsKey = key + JSON.stringify(fe) + JSON.stringify(excluidos()); return _emps;
+  for (const e of base) if (e.nuevo && !e.ingreso) { const p = primeraMarca(e.id); if (p) { e.ingreso = p; e.ingresoProv = true; } }
+  _emps = base.filter(e => !e.inactivo && !esExcluido(e.id)); _empsKey = key + mkK + JSON.stringify(fe) + JSON.stringify(excluidos()); return _emps;
 }
 
+function primeraMarca(id){
+  let min = null;
+  for (const mk of Object.keys(S.months || {}).sort()) {
+    const m = S.months[mk] && S.months[mk].marcas && S.months[mk].marcas.emp && S.months[mk].marcas.emp[id]; if (!m) continue;
+    for (const dd of Object.keys(m).sort()) if (m[dd] && m[dd].length) { const f = mk + '-' + dd; if (!min || f < min) min = f; break; }
+    if (min) break;
+  }
+  return min;
+}
+/* La lista de empleados de Effi se revisa sola al abrir cada pago, si es de antes del inicio de ese pago o tiene más de 3 días. */
+async function refrescarEmpleados(){
+  const E = S.effi.empleados, info = pagoInfo();
+  if (E && E.en && E.en.slice(0, 10) >= info.desde && Date.now() - Date.parse(E.en) < 3 * 864e5) return;
+  try {
+    const antes = new Set(((E && E.lista) || []).map(x => x.id));
+    const raw = await effiAll('empleado', null, 5);
+    const lista = raw.map(x => ({ id: String(x.id||'').trim(), t: +x.tercero || null, n: titleCase(((x.nombres||'')+' '+(x.apellidos||'')).trim() || x.nombre || ''), c: titleCase(x.nombre_cargo||''), s: String(x.nombre_sucursal||'').toUpperCase(), activo: String(x.est_empleado) === '1', nomina: String(x.nomina) === '1' })).filter(x => x.id);
+    if (!lista.length) return;
+    const doc = { en: new Date().toISOString(), lista }; await Store.set('effi/empleados', doc); S.effi.empleados = doc; _emps = null;
+    const nuevos = lista.filter(x => !antes.has(x.id) && x.activo && x.nomina);
+    if (nuevos.length && antes.size) { toast('Empleados nuevos traídos de Effi: ' + nuevos.map(x => x.n).join(', ') + '.', 8000); await Store.log('Trajo empleados nuevos de Effi', nuevos.map(x => x.n).join(', ')); }
+  } catch (e) {}
+}
 /* ---------- almacenamiento: base de datos del artefacto, o el navegador si no hay ---------- */
 const Store = {
   async get(path){
@@ -1142,6 +1172,8 @@ function queFalta(R, pendL){
     B.forEach(x => { if (/^Sin ningún registro en el huellero/.test(x)) { if (!sinHuellero) F.push('Hay personas sin ningún registro en el huellero: míralas en el paso 3.'); } else F.push(esc(x)); });
   } catch (e) {} }
   else if (st === 'aprobado') F.push('El pago está aprobado: falta <b>enviarlo a Effi</b> (paso 4).');
+  const nuevos = emps().filter(e => e.ingresoProv && e.ingreso <= pagoInfo().hasta);
+  if (nuevos.length) F.push(`Empleados nuevos de Effi: confirma la fecha de ingreso (por ahora se tomó su primera marcación): <b>${nuevos.map(e => esc(e.n) + ' (' + fdate(e.ingreso) + ')').join(', ')}</b>. Se cambia en Configuración, en la lista de empleados.`);
   const leg = R.rows.filter(r => r.legal && r.legal.length).length;
   if (leg) F.push(`${plural(leg, 'persona pasa', 'personas pasan')} los límites legales de horas extra o de horario: míralo en el paso 3.`);
   if (pendL && pendL.length) F.push(`Liquidación final sin cargar en Effi: <b>${pendL.map(r => esc(r.nombre)).join(', ')}</b>.`);
@@ -2794,7 +2826,7 @@ async function cargarPagosRecientes(){
   }
   S.pagosRec = out; if (S.tab === 'menu') render();
 }
-async function onPeriodChange(){ closeEmp(); S.ready = false; render(); await loadPeriod(); S.ready = true; render(); }
+async function onPeriodChange(){ closeEmp(); S.ready = false; render(); await loadPeriod(); await refrescarEmpleados(); S.ready = true; render(); }
 
 
 /* ---------- inicio ---------- */
@@ -2813,7 +2845,7 @@ async function onPeriodChange(){ closeEmp(); S.ready = false; render(); await lo
   try { const sem = (await Store.get('config/semilla')) || {}; EMP = sem.EMP || []; ALIAS_DEF = sem.ALIAS_DEF || {}; REST_DEF = sem.REST_DEF || {}; FIJAS_DEF = sem.FIJAS_DEF || []; EXCL_DEF = sem.EXCL_DEF || []; EMPRESA = Object.assign(EMPRESA, sem.EMPRESA || {}); _emps = null; } catch(e){}
   if (EMPRESA.nombre) { $('#empNombre').textContent = EMPRESA.nombre; $('#empNit').textContent = (EMPRESA.nit ? 'NIT ' + EMPRESA.nit + ', ' : '') + 'liquidación de nómina';  }
   try { S.effi.empleados = await Store.get('effi/empleados'); } catch(e){}
-  await loadPeriod(); await Store.loadAudit();
+  await loadPeriod(); await refrescarEmpleados(); await Store.loadAudit();
   S.ready = true; render(); cargarPrimasGuardadas(); cargarPagosRecientes();
 })();
 
