@@ -1000,12 +1000,13 @@ function computeAll(){
     const ext = EXTRAS.reduce((s,k)=>s+(b[k]||0),0), rec = RECARGOS.reduce((s,k)=>s+(b[k]||0),0);
     const valor = x ? Object.keys(b).reduce((s,k)=>s+valorConcepto(c,e,+k,b[k]),0) : 0;
     const legal = [];
-    for (const w of weeks) { const me = EXTRAS.reduce((s,k)=>s+(w.b[k]||0),0); if (me > 720) legal.push(`Semana del ${fshort(w.monday)}: ${hdec(me)} h extra (el máximo legal es 12 por semana)`); }
-    const d2 = P.days.filter(d => EXTRAS.reduce((s,k)=>s+((d.b||{})[k]||0),0) > 120).length;
-    if (d2) legal.push(`${d2} ${d2===1?'día':'días'} con más de 2 h extra (el máximo legal es 2 por día)`);
+    // Máximo legal de horas extra por quincena (decisión de Yesenia, 30 dic 2026: se mide por quincena, no por día):
+    // la ley permite 12 h extra por semana (CST art. 22, Ley 50 de 1990), es decir 12 × días de la quincena ÷ 7.
+    const maxExt = Math.round(720 * info.dates.length / 7);
+    if (x && ext > maxExt) legal.push(`${hdec(ext)} h extra en la quincena: pasa el máximo legal de ${hdec(maxExt)} h (12 por semana)`);
     const a6 = P.days.filter(d => d.antesInicio > 0).length;
     if (a6) legal.push(`${a6} ${a6===1?'día marcó':'días marcó'} antes de las 6:00 en minorista y ese tiempo no se pagó: confirmar que no estaba trabajando (si trabajó, se paga con recargo nocturno)`);
-    out.push({ e, x, weeks, b, total, obj, saldo: total-obj, ext, rec, valor, pend, exc, faltan, excMin, legal, ndays: info.dates.length });
+    out.push({ e, x, weeks, b, total, obj, saldo: total-obj, ext, rec, valor, pend, exc, faltan, excMin, legal, maxExt, ndays: info.dates.length });
   }
   return { info, rows: out, desconocidos: unknownIds(info) };
 }
@@ -1306,18 +1307,19 @@ function viewResumen(R){
       <label class="chk"><input type="checkbox" data-act="soloAlertas" ${S.soloAlertas?'checked':''}> Solo con alertas</label>
     </div>
     <div class="scroll"><table>
-      <thead><tr><th>Empleado</th><th>Sede</th><th class="n">Trabajó</th><th class="n">Diferencia</th><th class="n">Horas extra</th><th class="n">Horas con recargo</th><th class="n">Valor aprox.</th><th class="n">Pausa de más</th><th class="n">Pendientes</th></tr></thead>
+      <thead><tr><th>Empleado</th><th>Sede</th><th class="n">Trabajó</th><th class="n">Diferencia</th><th class="n">Horas extra</th><th class="n">Máximo legal</th><th class="n">Horas con recargo</th><th class="n">Valor aprox.</th><th class="n">Pausa de más</th><th class="n">Pendientes</th></tr></thead>
       <tbody>${rows.length? rows.map(r => `<tr class="click" data-emp="${esc(r.e.id)}">
         <td class="who"><b>${esc(r.e.n)}</b><span>${esc(r.e.c)}${!r.x?(r.e.ap?' (aprendiz, solo control)':' (sin horas extras)'):''}</span></td>
         <td><span class="tag ${esc(r.e.s)}">${esc(cap(r.e.s))}</span></td>
         <td class="n num">${r.faltan===r.ndays?'<span class="muted">Sin datos</span>':hm(r.total)}</td>
         <td class="n num ${r.saldo>0?'pos':r.saldo<0?'neg':''}">${r.faltan===r.ndays?'':(r.saldo>0?'+':'')+hm(r.saldo)}</td>
         <td class="n num">${r.ext?hdec(r.ext):'<span class="muted">0</span>'}${!r.x&&r.ext?' <span class="muted small">(info)</span>':''}</td>
+        <td class="n num">${r.x?(r.ext>r.maxExt?`<b style="color:var(--bad)">${hdec(r.maxExt)} ⚠</b>`:`<span class="muted">${hdec(r.maxExt)}</span>`):'<span class="muted">—</span>'}</td>
         <td class="n num">${r.rec?hdec(r.rec):'<span class="muted">0</span>'}</td>
         <td class="n num">${r.x&&r.valor?cop(r.valor):'<span class="muted">–</span>'}</td>
         <td class="n num small">${r.excMin?r.excMin+' min':'<span class="muted">–</span>'}</td>
         <td class="n"><span class="al ${r.pend?'':'zero'}">${r.pend}</span></td>
-      </tr>`).join('') : `<tr><td colspan="9"><div class="empty"><b>Nadie coincide con el filtro</b>Cambia la sede o el grupo.</div></td></tr>`}</tbody>
+      </tr>`).join('') : `<tr><td colspan="10"><div class="empty"><b>Nadie coincide con el filtro</b>Cambia la sede o el grupo.</div></td></tr>`}</tbody>
     </table></div>
   </section>`;
 }
