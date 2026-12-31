@@ -749,12 +749,12 @@ function periodCalc(ctx, e, dates) {
     // horas extra: si las hubo, se cargan después (reliquidación o Kathe a mano).
     if (d.date === cierre && !manualD && !d.especial && d.estado !== 'fueraContrato' && (d.n > 0 || (ctx.parcial === d.date && d.estado === 'libre' && d.req > 0))) {
       const sinMarcas = !d.n;
-      d.estado = 'cierre'; d.alerts = []; d.exceso = 0; d.creditos = [];
+      d.estado = 'cierre'; d.alerts = []; d.exceso = 0; d.creditos = []; d.recuperar = 0; // el último día no se recupera: el huellero se descargó antes
       d.segs = [{ min: diario, noct: false, df: d.df, sinExtra: true }]; d.trab = diario;
       if (sinMarcas) d.alerts.push('Último día sin marcaciones (el huellero se descargó antes): se pagan las 7 h. Si no vino, cárgalo como ausencia');
     }
     if (ctx.corte && d.date > ctx.corte) {
-      d.estado = 'posCorte'; d.segs = []; d.trab = 0; d.alerts = []; d.exceso = 0;
+      d.estado = 'posCorte'; d.segs = []; d.trab = 0; d.alerts = []; d.exceso = 0; d.recuperar = 0;
       d.creditos = d.req ? [{ min: d.req, tipo: 'Después del corte' }] : [];
     }
     obj += d.req;
