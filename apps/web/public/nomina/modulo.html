@@ -576,13 +576,9 @@ function dayCalc(ctx, e, date) {
     return r;
   }
   const sedeHoy = sedeDia || e.s || '';
-  // Días de horario especial (24 y 31 de diciembre): quien trabajó recibe el día completo de 7 h, sin horas extra
-  // ni descuento de alimentación (decisión de Yesenia, 30 dic 2026).
-  if ((cfg.especiales || ESPECIALES_DEF).some(x => x === date || x === date.slice(5))) {
-    const diarioE = Math.round(cfg.jornada / 6 * 60);
-    r.segs.push({ min: diarioE, noct: false, df, sinExtra: true }); r.trab = diarioE; r.especial = true;
-    r.estado = 'ok'; r.alerts.push('Horario especial: se paga el día completo (7 h), sin horas extra'); return r;
-  }
+  // Día de horario especial (24 de diciembre, decisión de Yesenia 30 dic 2026): se liquida normal, con sus horas extra
+  // si las hay; si trabajó menos de 7 h se le completan las 7 h sin que tenga que reponerlas.
+  if ((cfg.especiales || ESPECIALES_DEF).some(x => x === date || x === date.slice(5))) r.especial = true;
   // Alimentación (decisión de Yesenia, 30 dic 2026): domingos y festivos solo se descuentan los 15 min del desayuno en
   // Minorista, en las demás sedes nada; los sábados en Distribuidora solo la media hora de almuerzo (a todos).
   const pausaBase = df ? (sedeHoy === 'MINORISTA' ? (cfg.pausaDomFest != null ? cfg.pausaDomFest : 15) : 0)
@@ -602,6 +598,12 @@ function dayCalc(ctx, e, date) {
     ts = ts.slice(); ts[0] = Math.min(iniMin, ts[1]);
     r.ts = ts;
   }
+  // Falta una marcación del medio pero están la entrada y la salida (decisión de Yesenia, 30 dic 2026): se cuenta de la
+  // entrada a la salida menos la alimentación (15 de desayuno y 30 de almuerzo) y lo demás son horas extra.
+  if (ts.length % 2 === 1 && ts.length >= 3 && ts[ts.length - 1] - ts[0] >= 360 && ts[ts.length - 1] - ts[0] - pausa >= diario) {
+    ts = [ts[0], ts[ts.length - 1]]; r.ts = ts; r.medioFaltante = true;
+    r.alerts.push('Faltaba una marcación del medio: se contó de la entrada a la salida menos la alimentación');
+  }
   if (ts.length % 2 === 1) {
     // falta una marcación (casi siempre la salida): se cuentan los tramos completos (entrada→salida a comer, regreso→…)
     // y se descuenta solo la pausa que aún no se ve tomada. Ej.: 9:55, 14:00, 14:31 = 9:55 a 14:00 = 4 h 5 min.
@@ -616,7 +618,7 @@ function dayCalc(ctx, e, date) {
     // Nunca se paga menos de lo legal (decisión de Yesenia, 30 dic 2026): el día con marcaciones incompletas se paga
     // completo (7 h) y lo que no se ve trabajado queda para recuperar con tiempo en la siguiente quincena (aviso en Inicio).
     r.segs.push({ min: diario, noct: false, df, sinExtra: true });
-    r.trab = diario; r.recuperar = Math.max(0, diario - est); r.estimado = est;
+    r.trab = diario; r.recuperar = r.especial ? 0 : Math.max(0, diario - est); r.estimado = est;
     r.estado = aj && aj.revisado ? 'revisada' : 'incompleta';
     if (r.estado === 'incompleta') r.alerts.push('Marcación incompleta');
     return r;
@@ -649,6 +651,7 @@ function dayCalc(ctx, e, date) {
     if (!cur || cur.noct !== nn) { cur = { min: 0, noct: nn, df }; r.segs.push(cur); }
     cur.min++; r.trab++;
   }
+  if (r.especial && r.trab < diario) r.creditos.push({ min: diario - r.trab, tipo: 'Horario especial: se completan las 7 h' });
   r.estado = 'ok';
   return r;
 }
@@ -1303,7 +1306,7 @@ function viewInicio(R){
       ${rowsN.length ? `<section class="card"><div class="card-h">${svg('info')}<h2>Para tener en cuenta</h2><span class="count">${rowsN.length}</span></div><div class="scroll"><table class="grid"><thead><tr><th>Empleado</th><th>Situación</th><th>Detalle</th><th></th></tr></thead><tbody>${rowsN.join('')}</tbody></table></div></section>` : ''}
       <details class="help"><summary>¿Cómo se calculan las horas?</summary><ul>
         <li>Se suma todo lo trabajado en la quincena y se compara con la jornada de la quincena: ${tm(Math.round(c.jornada/6*60))} horas por cada día que no es su descanso. Si sobran horas, son extras; si no cumplió, no hay extras y se ajusta con tiempo, sin descontar dinero.</li>
-        <li>Pausa que se descuenta: ${c.pausa} minutos (desayuno y almuerzo); en domingos y festivos, ${c.pausaDomFest} en Minorista (solo desayuno) y nada en las demás sedes; ${c.pausaSabPV} los sábados en Distribuidora (solo almuerzo). El 24 y el 31 de diciembre (horario especial) quien trabajó recibe las 7 h completas, sin extras. Si la persona tomó más, se descuenta lo que tomó. Se puede cambiar en cada día.</li>
+        <li>Pausa que se descuenta: ${c.pausa} minutos (desayuno y almuerzo); en domingos y festivos, ${c.pausaDomFest} en Minorista (solo desayuno) y nada en las demás sedes; ${c.pausaSabPV} los sábados en Distribuidora (solo almuerzo). El 24 de diciembre (horario especial) se liquida normal con sus extras; si trabajó menos de 7 h se le completan. El 31 no se paga (calendario de 30 días). Si la persona tomó más, se descuenta lo que tomó. Se puede cambiar en cada día.</li>
         <li>Quien trabaja su día de descanso (domingo, o el que tenga asignado) recibe recargo, y el primer día sin marcar de los siguientes seis es su descanso compensatorio pagado: no cuenta como horas que debe. Si ese compensatorio cae en la quincena siguiente, el domingo cuenta como jornada normal con recargo en la quincena donde se trabajó, y el descanso se da en la siguiente.</li>
         <li>Un festivo de descanso cuenta como ${c.horasFestivo} horas trabajadas. Las vacaciones, incapacidades y licencias pagadas de Effi también.</li>
         <li>Trabajar de noche (desde las ${tm(c.nocheIni)}), en domingo o en festivo tiene recargo aunque la semana no pase de ${c.jornada} horas.</li>
