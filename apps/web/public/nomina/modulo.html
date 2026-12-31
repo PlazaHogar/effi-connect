@@ -748,7 +748,7 @@ function periodCalc(ctx, e, dates) {
     // nunca están todas las salidas. Quien marcó recibe exactamente las 7 h del día: si le falta tiempo se completa sin
     // descontar alimentación; si tiene de sobra, se le recorta la alimentación y se le pagan las 7 h. Ese día no da
     // horas extra: si las hubo, se cargan después (reliquidación o Kathe a mano).
-    if (d.date === cierre && !manualD && !d.especial && d.estado !== 'fueraContrato' && (d.n > 0 || (ctx.parcial === d.date && d.estado === 'libre' && d.req > 0))) {
+    if (d.date === cierre && !manualD && !d.especial && d.estado !== 'fueraContrato' && (d.n > 0 || (ctx.parcial === d.date && d.estado === 'libre' && d.req > 0 && (d.sedeDia || e.s) !== 'BOLIVARIANA'))) { // Bolivariana sin marcas ese día = su descanso de semana (convenio): se paga con extras
       const sinMarcas = !d.n;
       d.estado = 'cierre'; d.alerts = []; d.exceso = 0; d.creditos = []; d.recuperar = 0; // el último día no se recupera: el huellero se descargó antes
       d.segs = [{ min: diario, noct: false, df: d.df, sinExtra: true }]; d.trab = diario;
