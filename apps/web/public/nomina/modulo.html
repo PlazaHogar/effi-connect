@@ -607,7 +607,11 @@ function dayCalc(ctx, e, date) {
     let par = 0, huecos = 0;
     for (let i = 0; i + 1 < ts.length; i += 2) par += ts[i + 1] - ts[i];
     for (let i = 2; i < ts.length; i += 2) huecos += ts[i] - ts[i - 1];
-    const est = ts.length >= 2 ? Math.min(Math.max(0, par - Math.max(0, pausa - huecos)), diario) : 0;
+    // Si la última marcación ya es una salida (el día abarca la jornada), lo que falta es una marcación del medio
+    // (casi siempre el regreso del desayuno): se cuenta de la entrada a la salida menos la pausa. Ej.: 7:03, 9:42,
+    // 13:41, 14:12, 14:50 = 7 h 47 min − 45 min = 7 h 2 min.
+    const span = ts.length >= 3 ? ts[ts.length - 1] - ts[0] : 0;
+    const est = ts.length < 2 ? 0 : span >= 360 ? Math.min(Math.max(0, span - pausa), diario) : Math.min(Math.max(0, par - Math.max(0, pausa - huecos)), diario);
     if (est > 0) r.segs.push({ min: est, noct: false, df, sinExtra: true });
     r.trab = est;
     r.estado = aj && aj.revisado ? 'revisada' : 'incompleta';
