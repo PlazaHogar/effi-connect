@@ -1012,7 +1012,8 @@ function computeAll(){
     const maxExt = Math.round(720 * info.dates.length / 7);
     if (x && ext > maxExt) legal.push(`${hdec(ext)} h extra en la quincena: pasa el máximo legal de ${hdec(maxExt)} h (12 por semana)`);
     const a6 = P.days.filter(d => d.antesInicio > 0).length;
-    if (a6) legal.push(`${a6} ${a6===1?'día marcó':'días marcó'} antes de las 6:00 en minorista y ese tiempo no se pagó: confirmar que no estaba trabajando (si trabajó, se paga con recargo nocturno)`);
+    // Minorista antes de las 6:00 (confirmado por Yesenia, 30 dic 2026): llegan a cambiarse o a comer, no a trabajar;
+    // ese tiempo no se paga ni da recargo nocturno, así que no se avisa.
     out.push({ e, x, weeks, b, total, obj, saldo: total-obj, ext, rec, valor, pend, exc, faltan, excMin, legal, maxExt, ndays: info.dates.length });
   }
   return { info, rows: out, desconocidos: unknownIds(info) };
