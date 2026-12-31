@@ -13,7 +13,7 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const ANON_ENV = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 const EFFI_API = 'https://effi.com.co/api';
-const RECURSOS = new Set(['nomina', 'empleado', 't_concepto_nomina']);
+const RECURSOS = new Set(['nomina', 'empleado', 't_concepto_nomina', 'concepto_nomina']);
 
 type Json = Record<string, any>;
 const cors = {
