@@ -546,7 +546,8 @@ function dayCalc(ctx, e, date) {
   const aj = (M.ajustes && M.ajustes.emp && M.ajustes.emp[e.id] && M.ajustes.emp[e.id][dd]) || null;
   const marks = aj && Array.isArray(aj.marcas) ? aj.marcas : raw;
   const sedeDia = M.marcas && M.marcas.sedes && M.marcas.sedes[e.id] ? M.marcas.sedes[e.id][dd] : undefined;
-  const rd = restDay(ctx, e);
+  // sinDescanso: ese día perdió el derecho al descanso (p. ej. por una suspensión en la semana): es un día normal, sin recargo.
+  const rd = aj && aj.sinDescanso ? -1 : restDay(ctx, e);
   const wd = dow(date), isF = fest.has(date), df = wd === rd || isF;
   const r = { sedeDia, date, dd, wd, rd, df, fest: isF, aj, raw, ts: [], n: 0, estado: '', trab: 0, pausa: 0, exceso: 0,
     segs: [], creditos: [], cred: 0, alerts: [], b: {} };
