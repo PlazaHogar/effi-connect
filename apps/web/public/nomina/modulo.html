@@ -752,11 +752,13 @@ function periodCalc(ctx, e, dates) {
     // nunca están todas las salidas. Quien marcó recibe exactamente las 7 h del día: si le falta tiempo se completa sin
     // descontar alimentación; si tiene de sobra, se le recorta la alimentación y se le pagan las 7 h. Ese día no da
     // horas extra: si las hubo, se cargan después (reliquidación o Kathe a mano).
-    if (d.date === cierre && !manualD && !d.especial && d.estado !== 'fueraContrato' && (d.n > 0 || (ctx.parcial === d.date && d.estado === 'libre' && d.req > 0 && (d.sedeDia || e.s) !== 'BOLIVARIANA'))) { // Bolivariana sin marcas ese día = su descanso de semana (convenio): se paga con extras
+    // Si ese día está completo (con salida) y pasa de 7 h, se liquida normal y se pagan sus extras (decisión de Yesenia, 30 dic 2026).
+    const cierreCompleto = d.estado === 'ok' && d.n > 0 && d.n % 2 === 0 && d.trab >= diario;
+    if (d.date === cierre && !manualD && !d.especial && !cierreCompleto && d.estado !== 'fueraContrato' && (d.n > 0 || (ctx.parcial === d.date && d.estado === 'libre' && d.req > 0 && (d.sedeDia || e.s) !== 'BOLIVARIANA'))) { // Bolivariana sin marcas ese día = su descanso de semana (convenio): se paga con extras
       const sinMarcas = !d.n;
       d.estado = 'cierre'; d.alerts = []; d.exceso = 0; d.creditos = []; d.recuperar = 0; // el último día no se recupera: el huellero se descargó antes
       d.segs = [{ min: diario, noct: false, df: d.df, sinExtra: true }]; d.trab = diario;
-      if (sinMarcas) d.alerts.push('Último día sin marcaciones (el huellero se descargó antes): se pagan las 7 h. Si no vino, cárgalo como ausencia');
+      d.alerts.push(sinMarcas ? 'Último día sin marcaciones (el huellero se descargó antes): se pagan las 7 h. Si no vino, cárgalo como ausencia' : 'Último día de la quincena incompleto (el huellero se descargó antes): se completaron las 7 h');
     }
     if (ctx.corte && d.date > ctx.corte) {
       d.estado = 'posCorte'; d.segs = []; d.trab = 0; d.alerts = []; d.exceso = 0; d.recuperar = 0;
