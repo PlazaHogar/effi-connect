@@ -401,13 +401,13 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;bor
 .subnav button[aria-selected="true"]{background:var(--sec);color:var(--surface)}
 /* ===== Colores por sección: cada área del aplicativo con su propio tono ===== */
 :root{
-  --sec-menu:#8C1D2B;--sec-inicio:#8C1D2B;--sec-empleados:#1F5F7A;--sec-calendario:#2F6B4F;--sec-lote:#94600F;--sec-primas:#6A3D7C;--sec-ajustes:#46525E;
+  --sec-menu:#8C1D2B;--sec-inicio:#8C1D2B;--sec-empleados:#1F5F7A;--sec-calendario:#2F6B4F;--sec-lote:#94600F;--sec-banco:#1D4F91;--sec-primas:#6A3D7C;--sec-ajustes:#46525E;
   --sec:var(--brand);
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --sec-menu:#E07585;--sec-inicio:#E07585;--sec-empleados:#6FB6D3;--sec-calendario:#78C29C;--sec-lote:#E3AE5A;--sec-primas:#BE92D0;--sec-ajustes:#A9B4BF;}}
+  --sec-menu:#E07585;--sec-inicio:#E07585;--sec-empleados:#6FB6D3;--sec-calendario:#78C29C;--sec-lote:#E3AE5A;--sec-banco:#7FA8E3;--sec-primas:#BE92D0;--sec-ajustes:#A9B4BF;}}
 :root[data-theme="dark"]{
-  --sec-menu:#E07585;--sec-inicio:#E07585;--sec-empleados:#6FB6D3;--sec-calendario:#78C29C;--sec-lote:#E3AE5A;--sec-primas:#BE92D0;--sec-ajustes:#A9B4BF;}
+  --sec-menu:#E07585;--sec-inicio:#E07585;--sec-empleados:#6FB6D3;--sec-calendario:#78C29C;--sec-lote:#E3AE5A;--sec-banco:#7FA8E3;--sec-primas:#BE92D0;--sec-ajustes:#A9B4BF;}
 #view[data-sec="inicio"]{--sec:var(--sec-inicio)}
 #view[data-sec="menu"]{--sec:var(--sec-menu)}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;margin-bottom:22px}
@@ -486,6 +486,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;bor
   <div id="view"></div>
   <input type="file" id="novFile" accept=".xlsx,.xls,.csv,.docx,.png,.jpg,.jpeg,.webp" multiple hidden>
 <input type="file" id="file" accept=".xls,.xlsx" multiple hidden>
+<input type="file" id="bancoFile" accept=".xls,.xlsx" hidden>
 </main>
 <footer class="statusbar"><div class="sb-in" id="statusbar"></div></footer>
 <p id="sidefoot" hidden></p>
@@ -1063,6 +1064,7 @@ const TABS = [
   ['empleados','Personas','<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>'],
   ['calendario','Marcaciones','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h2M11 14h2M14.5 14h2M7.5 17.5h2M11 17.5h2"/>'],
   ['lote','Enviar a Effi','<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>'],
+  ['banco','Pago Bancolombia','<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>'],
   ['primas','Prestaciones','<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M12 7v13M3 12h18M12 7c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/>'],
   ['ajustes','Configuración','<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>']
 ];
@@ -1109,6 +1111,7 @@ function render(){
   else if (S.tab==='empleados') v.innerHTML = viewResumen(R);
   else if (S.tab==='calendario') v.innerHTML = viewCalendario(R);
   else if (S.tab==='lote') v.innerHTML = viewLote(R);
+  else if (S.tab==='banco') v.innerHTML = viewBanco(R);
   else if (S.tab==='primas') v.innerHTML = viewPrimas();
   else if (S.tab==='ajustes') v.innerHTML = viewAjustes();
   else if (S.tab==='auditoria') viewAuditoria(v);
@@ -1533,6 +1536,116 @@ function buildFilas(R){
   return filas;
 }
 function manuales(){ return (S.lote && S.lote.manuales) || []; }
+/* ---------- Pago por Bancolombia ----------
+   Arma la planilla de pagos (la que hacía Kathe a mano, formato PAB del conversor de Bancolombia) con el total de la
+   nómina de cada persona en Effi, y el archivo plano .txt que se sube a la Sucursal Virtual Empresas, igual al que
+   genera el conversor del banco. Los datos bancarios de cada empleado se guardan en config/bancos (base de datos del
+   panel); el panel no entra al banco ni mueve dinero. */
+const BANCO_ENC_DEF = { nit: '901553656', tipoPago: 225, aplicacion: 'I', secuencia: 'A1', tipoCuenta: 'D', descripcion: 'NOMINA' };
+async function bancosDoc(){ if (S.bancos === undefined) { try { S.bancos = (await Store.get('config/bancos')) || { emp: {}, enc: {} }; } catch (e) { S.bancos = { emp: {}, enc: {} }; } render(); } return S.bancos; }
+function bancoRef(){ const info = pagoInfo(); const d = +info.hasta.slice(8); return 'nomina' + d + MESES[+info.hasta.slice(5,7) - 1].slice(0,3).toLowerCase() + info.hasta.slice(0,4); }
+function bancoFilas(){
+  const B = S.bancos || { emp: {} }, N = (S.banco && S.banco.id === loteId() && S.banco.nom) || [];
+  return N.map(n => { const b = B.emp[n.ced] || null; return { ...n, b }; }).sort((a, b) => a.nombre.localeCompare(b.nombre));
+}
+function viewBanco(R){
+  if (S.bancos === undefined) { bancosDoc(); return '<section class="panel"><div class="panel-b">Cargando datos bancarios…</div></section>'; }
+  const B = S.bancos, enc = { ...BANCO_ENC_DEF, ...(B.enc || {}) }, info = pagoInfo();
+  const filas = bancoFilas(), ok = filas.filter(f => f.b && f.total > 0), falta = filas.filter(f => !f.b && f.total > 0);
+  const tot = ok.reduce((t, f) => t + f.total, 0), nB = Object.keys(B.emp || {}).length;
+  const hoy = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
+  const mask = c => { c = String(c || ''); return c.length > 4 ? '•••' + c.slice(-4) : c; };
+  const st = S.banco && S.banco.id === loteId() ? S.banco : null;
+  return `<section class="panel"><div class="panel-h"><div class="grow"><h2>Pago por Bancolombia</h2><p>Del ${fshort(info.desde)} al ${fshort(info.hasta)}. Toma el total de la nómina de cada persona en Effi y arma la planilla de pagos y el archivo para subir al banco, igual al que genera el conversor de Bancolombia. El panel no entra al banco ni mueve dinero: el archivo se sube y se aprueba en la Sucursal Virtual Empresas.</p></div>
+      <button class="btn" data-act="bancoImport">${nB ? 'Actualizar datos bancarios (planilla PAB)' : 'Cargar datos bancarios (planilla PAB)'}</button>
+      <button class="btn primary" data-act="bancoTraer" ${S.bancoCargando ? 'disabled' : ''}>${S.bancoCargando ? 'Trayendo de Effi…' : 'Traer nóminas de Effi'}</button></div>
+    <div class="panel-b">
+      ${!nB ? `<div class="notice warn"><div><p><b>Faltan los datos bancarios.</b> Sube una vez la planilla PAB de Bancolombia que usaba Kathe (Excel con el tipo de documento, la cédula, el banco y la cuenta de cada empleado). Se guardan en el panel y se reutilizan cada quincena.</p></div></div>` : `<p class="small muted" style="margin:0 0 10px">Datos bancarios guardados de ${nB} empleados. Cuenta a debitar: ${esc(mask(enc.cuenta))} (${enc.tipoCuenta === 'S' ? 'ahorros' : 'corriente'}), NIT ${esc(enc.nit)}, pago tipo ${esc(enc.tipoPago)}.</p>`}
+      ${st && st.err ? `<div class="notice bad"><div><p>${esc(st.err)}</p></div></div>` : ''}
+      <div class="fields" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+        <div class="field"><label for="bFecha">Fecha de aplicación</label><input id="bFecha" type="date" value="${esc(S.bancoFecha || hoy)}"></div>
+        <div class="field"><label for="bSec">Secuencia de envío</label><input id="bSec" value="${esc(S.bancoSec || enc.secuencia)}" maxlength="2" style="width:70px"></div>
+        <div class="field"><label for="bRef">Referencia</label><input id="bRef" value="${esc(S.bancoRefTxt || bancoRef())}" maxlength="21"></div>
+        <button class="btn" data-act="bancoXls" ${ok.length ? '' : 'disabled'}>1. Descargar planilla (Excel)</button>
+        <button class="btn primary" data-act="bancoTxt" ${ok.length ? '' : 'disabled'}>2. Descargar archivo para Bancolombia (.txt)</button>
+      </div>
+      ${st && st.en ? `<p class="small muted" style="margin:10px 0 0">Nóminas de Effi traídas ${new Date(st.en).toLocaleString('es-CO',{dateStyle:'medium',timeStyle:'short'})}: ${plural(ok.length,'pago','pagos')} por <b>${cop(tot)}</b>.</p>` : '<p class="small muted" style="margin:10px 0 0">Primero liquida la nómina en Effi y luego pulsa “Traer nóminas de Effi”.</p>'}
+      ${falta.length ? `<div class="notice bad" style="margin-top:10px"><div><p><b>Sin datos bancarios:</b> ${falta.map(f => esc(f.nombre) + ' (' + esc(f.ced) + ')').join(', ')}. No van en el archivo hasta que se carguen en la planilla PAB.</p></div></div>` : ''}
+    </div>
+    ${filas.length ? `<div class="scroll"><table><thead><tr><th>Empleado</th><th>Banco</th><th>Cuenta</th><th class="n">Valor a pagar</th><th>Nómina Effi</th></tr></thead><tbody>${filas.map(f => `<tr><td class="who"><b>${esc(f.nombre)}</b><span>${esc(f.ced)}</span></td><td>${f.b ? esc(BANCO_NOM[f.b.banco] || f.b.banco) : '<span class="pill bad">Falta</span>'}</td><td class="num">${f.b ? esc(mask(f.b.cuenta)) : '–'}</td><td class="n num"><b>${cop(f.total)}</b></td><td class="small muted">${esc(f.idT)} · ${fshort(f.ini)} a ${fshort(f.fin)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+  </section>`;
+}
+const BANCO_NOM = { 1001:'Banco de Bogotá', 1002:'Banco Popular', 1007:'Bancolombia', 1013:'BBVA', 1019:'Davibank', 1023:'Banco de Occidente', 1032:'Caja Social', 1040:'Banco Agrario', 1051:'Davivienda', 1052:'AV Villas', 1507:'Nequi', 1551:'Daviplata', 1062:'Falabella', 1070:'Lulo Bank', 1560:'Pibank' };
+async function bancoTraer(){
+  const info = pagoInfo(); S.bancoCargando = true; render();
+  try {
+    await bancosDoc();
+    const raw = await effiAll('nomina', { desde: info.desde, hasta: addDays(info.hasta, 25), vigente: 1, t_nomina: 1 }, 10);
+    const nom = raw.filter(n => String(n.vigente) !== '0' && n.fecha_inicio_nomina >= info.desde && n.fecha_inicio_nomina <= info.hasta)
+      .map(n => ({ ced: String(n.id_empleado || '').trim(), nombre: titleCase(((n.nombres_empleado || '') + ' ' + (n.apellidos_empleado || '')).trim()), total: Math.round((+n.total || 0) * 100) / 100, idT: n.id_transaccion || n.id, ini: n.fecha_inicio_nomina, fin: n.fecha_fin_nomina }));
+    S.banco = { id: loteId(), en: new Date().toISOString(), nom };
+    if (!nom.length) S.banco.err = 'Effi todavía no tiene nóminas periódicas de este pago. Liquídalas en Effi y vuelve a intentar.';
+  } catch (e) { S.banco = { id: loteId(), err: 'No se pudieron traer las nóminas de Effi: ' + (e.message || e.code || e) }; }
+  S.bancoCargando = false; render();
+}
+async function bancoImportar(f){
+  try {
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+    const ws = wb.Sheets[wb.SheetNames.find(n => /PAB/i.test(n)) || wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+    const B = JSON.parse(JSON.stringify((await bancosDoc()) || { emp: {}, enc: {} })); B.emp = B.emp || {};
+    const h = rows[1] || [];
+    if (String(h[0]).replace(/\D/g, '')) B.enc = { nit: String(h[0]).replace(/\D/g, ''), tipoPago: +h[1] || 225, aplicacion: String(h[2] || 'I').trim(), secuencia: String(h[3] || 'A1').trim(), cuenta: String(h[4]).replace(/\D/g, ''), tipoCuenta: String(h[5] || 'D').trim(), descripcion: String(h[6] || 'NOMINA').trim() };
+    let n = 0;
+    for (const r of rows.slice(3)) {
+      const ced = String(r[1]).replace(/\D/g, ''), cuenta = String(r[5]).replace(/\D/g, '');
+      if (!ced || !cuenta) continue;
+      B.emp[ced] = { tipoDoc: +r[0] || 1, nombre: String(r[2]).replace(/\s+/g, ' ').trim(), tipoTrans: +r[3] || 37, banco: +r[4] || 1007, cuenta, email: String(r[6] || '').trim(), celular: String(r[9] || '').replace(/\D/g, '') };
+      n++;
+    }
+    if (!n) { toast('La planilla no trae empleados con cédula y cuenta.'); return; }
+    await Store.set('config/bancos', B); S.bancos = B;
+    await Store.log('Cargó datos bancarios', `${n} empleados desde ${f.name}`);
+    toast(`Datos bancarios guardados: ${n} empleados.`); render();
+  } catch (e) { toast('No se pudo leer la planilla: ' + (e.message || e)); }
+}
+function pabTexto(s, n){ s = String(s == null ? '' : s).normalize('NFC').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase(); return (s + ' '.repeat(n)).slice(0, n); }
+function pabNombre(s, n){ let w = String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toUpperCase().split(' '); while (w.length > 1 && w.join(' ').length > n) w.pop(); return pabTexto(w.join(' '), n); } // como el conversor: quita palabras completas si no cabe
+function pabNum(v, n){ return (('0'.repeat(n)) + String(v)).slice(-n); }
+async function bancoDescargar(tipo){
+  const B = S.bancos || { emp: {} }, enc = { ...BANCO_ENC_DEF, ...(B.enc || {}) };
+  const fecha = ($('#bFecha') && $('#bFecha').value) || new Date().toISOString().slice(0, 10), sec = (($('#bSec') && $('#bSec').value) || enc.secuencia).toUpperCase().slice(0, 2), ref = (($('#bRef') && $('#bRef').value) || bancoRef()).slice(0, 21);
+  S.bancoFecha = fecha; S.bancoSec = sec; S.bancoRefTxt = ref;
+  const f8 = fecha.replace(/-/g, '');
+  const filas = bancoFilas().filter(f => f.b && f.total > 0);
+  if (!filas.length) { toast('No hay pagos con datos bancarios.'); return; }
+  if (!enc.cuenta) { toast('Falta la cuenta a debitar: carga la planilla PAB.'); return; }
+  const dl = await claude.use('downloads').catch(() => null);
+  if (!dl) { toast('Las descargas no están disponibles aquí.'); return; }
+  if (tipo === 'xls') {
+    const aoa = [['NIT PAGADOR','TIPO DE PAGO','APLICACIÓN','SECUENCIA DE ENVÍO','NRO CUENTA A DEBITAR','TIPO DE CUENTA A DEBITAR','DESCRIPCIÓN DEL PAGO'],
+      [+enc.nit, +enc.tipoPago, enc.aplicacion, sec, +enc.cuenta, enc.tipoCuenta, enc.descripcion],
+      ['Tipo Documento Beneficiario','Nit Beneficiario','Nombre Beneficiario ','Tipo Transaccion ','Código Banco ','No Cuenta Beneficiario ','Email ','Documento Autorizado ','Referencia ','Celular Beneficiario','ValorTransaccion ','Fecha de aplicación']]
+      .concat(filas.map(f => [f.b.tipoDoc, +f.ced, (f.b.nombre || f.nombre).toUpperCase(), f.b.tipoTrans, f.b.banco, +f.b.cuenta, f.b.email || '', '', ref, f.b.celular ? +f.b.celular : '', f.total, +f8]));
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'FORMATOPAB');
+    const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    try { await dl.save({ filename: `FORMATOPAB-${loteId()}.xlsx`, data: buf }); await Store.log('Descargó planilla PAB', `${filas.length} pagos, ${loteId()}`); } catch (e) { if (e && e.code !== 'declined') toast('No se pudo descargar la planilla.'); }
+    return;
+  }
+  // Archivo plano PAB de Bancolombia: 264 caracteres por línea, Windows-1252, fin de línea CRLF (igual al del conversor).
+  const cent = f => Math.round(f.total * 100);
+  const totCent = filas.reduce((t, f) => t + cent(f), 0);
+  const ahora = new Date(Date.now() - 5 * 3600e3).toISOString();
+  const head = '1' + pabNum(enc.nit, 15) + pabTexto(enc.aplicacion, 1) + ' '.repeat(15) + pabNum(enc.tipoPago, 3) + pabTexto(enc.descripcion, 10)
+    + ahora.slice(0, 10).replace(/-/g, '') + pabTexto(sec, 2) + f8 + pabNum(filas.length, 6) + pabNum(0, 17) + pabNum(totCent, 17)
+    + pabNum(enc.cuenta, 11) + pabTexto(enc.tipoCuenta, 1);
+  const lines = [head.padEnd(264, ' ')].concat(filas.map(f => ('6' + pabTexto(f.ced, 15) + pabNombre(f.b.nombre || f.nombre, 30) + pabNum(f.b.banco, 9) + pabTexto(f.b.cuenta, 17)
+    + 'S' + pabNum(f.b.tipoTrans, 2) + pabNum(cent(f), 17) + f8 + (String(ref) + ' '.repeat(21)).slice(0, 21) + pabNum(f.b.tipoDoc, 1) + '00000').padEnd(264, ' ')));
+  const txt = lines.join('\r\n') + '\r\n';
+  const bytes = new Uint8Array(txt.length); for (let i = 0; i < txt.length; i++) { const c = txt.charCodeAt(i); bytes[i] = c < 256 ? c : 63; }
+  const nombre = 'PAB' + pabNum(enc.nit, 15) + ahora.slice(0, 19).replace(/[-T:]/g, '') + '.txt';
+  try { await dl.save({ filename: nombre, data: bytes.buffer }); await Store.log('Descargó archivo Bancolombia', `${filas.length} pagos por ${cop(totCent / 100)}, ${loteId()}`); toast(`Archivo listo: ${filas.length} pagos por ${cop(totCent / 100)}.`); } catch (e) { if (e && e.code !== 'declined') toast('No se pudo descargar el archivo.'); }
+}
 function viewLote(R){
   const filas = buildFilas(R), man = manuales();
   const st = S.lote && S.lote.estado || 'borrador';
@@ -2796,6 +2909,10 @@ document.addEventListener('click', async ev => {
   else if (a === 'cargarEffi2') cargarEnEffi();
   else if (a === 'reopen') saveLote({ estado:'borrador' }, 'El pago volvió a revisión.', 'Reabrió el lote');
   else if (a === 'csv') downloadCsv();
+  else if (a === 'bancoTraer') bancoTraer();
+  else if (a === 'bancoImport') $('#bancoFile').click();
+  else if (a === 'bancoXls') bancoDescargar('xls');
+  else if (a === 'bancoTxt') bancoDescargar('txt');
   else if (a === 'pausasxls') downloadPausas();
   else if (a === 'saveCfg') {
     const tt = s => { const p = parseT(s); return p == null ? null : p; };
@@ -2844,6 +2961,7 @@ document.addEventListener('input', ev => {
 });
 let _qt; $('#q').addEventListener('input', ev => { clearTimeout(_qt); _qt = setTimeout(() => { S.q = ev.target.value; render(); }, 150); });
 
+$('#bancoFile').addEventListener('change', ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) bancoImportar(f); });
 $('#file').addEventListener('change', ev => { const f = [...ev.target.files]; ev.target.value = ''; if (f.length) handleFiles(f); });
 document.addEventListener('dragover', ev => { const d = ev.target.closest && ev.target.closest('#drop'); if (d) { ev.preventDefault(); d.classList.add('over'); } });
 document.addEventListener('dragleave', ev => { const d = ev.target.closest && ev.target.closest('#drop'); if (d) d.classList.remove('over'); });
