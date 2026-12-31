@@ -528,7 +528,7 @@ function parseT(s) {
 }
 
 function weeksForPago(y, m, pago) {
-  const from = pago === 15 ? 1 : 16, to = pago === 15 ? 15 : lastDay(y, m);
+  const from = pago === 15 ? 1 : 16, to = pago === 15 ? 15 : Math.min(30, lastDay(y, m)) /* calendario de 30 días: el 31 no se paga (decisión de Yesenia, 30 dic 2026) */;
   const out = [];
   for (let d = from; d <= to; d++) {
     const s = y + '-' + pad(m) + '-' + pad(d);
@@ -713,7 +713,7 @@ function buscarCompensatorio(ctx, e, date) {
   return false;
 }
 function quincenaDates(y, m, pago) {
-  const from = pago === 15 ? 1 : 16, to = pago === 15 ? 15 : lastDay(y, m), out = [];
+  const from = pago === 15 ? 1 : 16, to = pago === 15 ? 15 : Math.min(30, lastDay(y, m)) /* calendario de 30 días: el 31 no se paga (decisión de Yesenia, 30 dic 2026) */, out = [];
   for (let d = from; d <= to; d++) out.push(y + '-' + pad(m) + '-' + pad(d));
   return out;
 }
