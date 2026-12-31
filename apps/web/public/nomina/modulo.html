@@ -1147,7 +1147,7 @@ const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 function diaSinNovedad(r, w, d){
   if (d.estado !== 'libre' || !(d.req > 0)) return false;
   if (!r.x) return false; // sin horas extras: un día sin marcar no cambia su pago
-  if (r.e.s === 'BOLIVARIANA' && w.saldo >= 0) return false;
+  if (r.e.s === 'BOLIVARIANA') return false; // convenio: el descanso entre semana se paga con horas extra
   return true;
 }
 function bloqueos(R){
