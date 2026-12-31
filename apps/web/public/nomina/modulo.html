@@ -627,9 +627,7 @@ function dayCalc(ctx, e, date) {
   const span = ts[ts.length - 1] - ts[0];
   const gap = span - worked;
   r.pausa = gap;
-  // Sábado en Distribuidora, asesoras y cajeras (9:00 a 4:00, decisión de Yesenia 30 dic 2026): se les pagan 7 h,
-  // así que la media hora de almuerzo de ese día se paga.
-  if (wd === 6 && sedeHoy === 'DISTRIBUIDORA' && !df && /venta|cajer|asesor/i.test(e.c || '') && pausa > 0) r.creditos.push({ min: Math.min(pausa, Math.max(gap, ts.length >= 4 ? 0 : pausa)), tipo: 'Almuerzo pagado (sábado de punto de venta)' });
+  // Sábado en Distribuidora (9:00 a 4:00): se descuenta la media hora de almuerzo; lo que falte para las 7 h sale de las extras de la quincena.
   if (gap < pausa) {
     let x = pausa - gap, p;
     if (ts.length >= 4) {
