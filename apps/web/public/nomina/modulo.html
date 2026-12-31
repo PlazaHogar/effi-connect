@@ -570,7 +570,8 @@ function dayCalc(ctx, e, date) {
   if (aj && aj.permisoMin > 0 && aj.permisoPagado) r.creditos.push({ min: +aj.permisoMin, tipo: 'Permiso pagado' });
   if (ts.length === 0) {
     if (isF && wd !== rd) { r.creditos.push({ min: cfg.horasFestivo * 60, tipo: 'Festivo' }); r.estado = 'festivo'; }
-    else if (wd !== rd && (r.compDe = esCompensatorio(ctx, e, date, rd))) { r.compensatorio = true; r.estado = 'compensatorio'; }
+    // Bolivariana (convenio con ese equipo): el día de semana sin marcar se paga con horas extra, no es compensatorio.
+    else if (wd !== rd && (sedeDia || e.s) !== 'BOLIVARIANA' && (r.compDe = esCompensatorio(ctx, e, date, rd))) { r.compensatorio = true; r.estado = 'compensatorio'; }
     else r.estado = (aj && aj.permisoMin > 0 && aj.permisoPagado) ? 'permiso' : aj && aj.revisado ? 'libreRev' : 'libre';
     return r;
   }
@@ -612,8 +613,10 @@ function dayCalc(ctx, e, date) {
     // 13:41, 14:12, 14:50 = 7 h 47 min − 45 min = 7 h 2 min.
     const span = ts.length >= 3 ? ts[ts.length - 1] - ts[0] : 0;
     const est = ts.length < 2 ? 0 : span >= 360 ? Math.min(Math.max(0, span - pausa), diario) : Math.min(Math.max(0, par - Math.max(0, pausa - huecos)), diario);
-    if (est > 0) r.segs.push({ min: est, noct: false, df, sinExtra: true });
-    r.trab = est;
+    // Nunca se paga menos de lo legal (decisión de Yesenia, 30 dic 2026): el día con marcaciones incompletas se paga
+    // completo (7 h) y lo que no se ve trabajado queda para recuperar con tiempo en la siguiente quincena (aviso en Inicio).
+    r.segs.push({ min: diario, noct: false, df, sinExtra: true });
+    r.trab = diario; r.recuperar = Math.max(0, diario - est); r.estimado = est;
     r.estado = aj && aj.revisado ? 'revisada' : 'incompleta';
     if (r.estado === 'incompleta') r.alerts.push('Marcación incompleta');
     return r;
@@ -1180,6 +1183,15 @@ function queFalta(R, pendL){
     B.forEach(x => { if (/^Sin ningún registro en el huellero/.test(x)) { if (!sinHuellero) F.push('Hay personas sin ningún registro en el huellero: míralas en el paso 3.'); } else F.push(esc(x)); });
   } catch (e) {} }
   else if (st === 'aprobado') F.push('El pago está aprobado: falta <b>enviarlo a Effi</b> (paso 4).');
+  // Lo que se paga completo aunque falte tiempo: se recupera con tiempo en la siguiente quincena (decisión de Yesenia).
+  const recup = [], deben = [];
+  for (const r of R.rows) {
+    const ds = r.weeks.flatMap(w => w.days).filter(d => d.recuperar > 0);
+    if (r.x && ds.length) recup.push(`${esc(r.e.n)} (${ds.map(d => fshort(d.date) + ': ' + hdec(d.recuperar) + ' h').join(', ')})`);
+    if (r.x && r.saldo < -15) deben.push(`${esc(r.e.n)} ${hdec(-r.saldo)} h`);
+  }
+  if (recup.length) F.push(`Días con marcaciones incompletas que se pagan completos (7 h); el tiempo que falta se recupera la próxima quincena: <b>${recup.join('; ')}</b>.`);
+  if (deben.length) F.push(`Personas que quedan debiendo horas en la quincena (se les paga completo y las reponen con tiempo la próxima quincena, salvo días no remunerados): <b>${deben.join(', ')}</b>.`);
   const nuevos = emps().filter(e => e.ingresoProv && e.ingreso <= pagoInfo().hasta);
   if (nuevos.length) F.push(`Empleados nuevos de Effi: confirma la fecha de ingreso (por ahora se tomó su primera marcación): <b>${nuevos.map(e => esc(e.n) + ' (' + fdate(e.ingreso) + ')').join(', ')}</b>. Se cambia en Configuración, en la lista de empleados.`);
   const leg = R.rows.filter(r => r.legal && r.legal.length).length;
