@@ -1963,6 +1963,14 @@ async function cargarEnEffi(){
   const sinCod = filas.filter((f, i) => !conceptos[i].empleado).map(f => f.nombre);
   if (sinCod.length) { S.cargaErr = 'Sin código de empleado de Effi: ' + sinCod.join(', ') + '. Actualiza las personas en Configuración.'; render(); return; }
   S.cargandoEffi = true; S.cargaErr = null; render();
+  // Protección (30 dic 2026): si Effi ya tiene nóminas periódicas de este pago, la quincena ya se pagó.
+  // Cargar los conceptos otra vez los dejaría pendientes y Effi los sugeriría en la nómina siguiente.
+  try {
+    const info = pagoInfo();
+    const ya = (await effiAll('nomina', { desde: info.desde, hasta: addDays(info.hasta, 25), t_nomina: 1 }, 10))
+      .filter(n => String(n.vigente) !== '0' && n.fecha_inicio_nomina >= info.desde && n.fecha_inicio_nomina <= info.hasta);
+    if (ya.length) { S.cargandoEffi = false; S.cargaErr = 'Este pago ya tiene ' + ya.length + ' nóminas liquidadas en Effi, así que ya se pagó. No se cargan los conceptos para no duplicarlos. Si necesitas corregir algo, hazlo directamente en la nómina de Effi.'; render(); return; }
+  } catch (e) { S.cargandoEffi = false; S.cargaErr = 'No se pudo revisar si este pago ya tiene nóminas en Effi. Inténtalo de nuevo.'; render(); return; }
   try {
     const r = await window.parent.__nominaBridge.effi({ accion: 'crear_conceptos', conceptos });
     const ids = (r && Array.isArray(r.conceptos) ? r.conceptos : []).map(x => x.id || x.id_concepto || x.consecutivo).filter(Boolean);
