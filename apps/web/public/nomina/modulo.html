@@ -853,7 +853,9 @@ const fshort = s => { const t = D(s); return t.getUTCDate() + ' ' + MESES[t.getU
 function toast(msg, ms){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove('on'), ms || 4200); }
 const cfg = () => Object.assign({}, CFG_DEF, S.cfgDoc.params || {});
 const festSet = () => new Set(S.cfgDoc.festivos || FEST_DEF);
-const recibeExtras = e => !e.ap && (S.cfgDoc.extras && e.id in S.cfgDoc.extras ? !!S.cfgDoc.extras[e.id] : !!e.x);
+// compensaTiempo (por pago): las extras de esa quincena no se pagan porque se compensan con tiempo libre.
+const compensaTiempo = e => !!(S.lote && S.lote.compensaTiempo && S.lote.compensaTiempo[e.id]);
+const recibeExtras = e => !e.ap && !compensaTiempo(e) && (S.cfgDoc.extras && e.id in S.cfgDoc.extras ? !!S.cfgDoc.extras[e.id] : !!e.x);
 const aliasMap = () => Object.assign({}, ALIAS_DEF, S.cfgDoc.alias || {});
 function ausMap(){
   const m = {};
@@ -1194,6 +1196,8 @@ function queFalta(R, pendL){
   }
   if (recup.length) F.push(`Días con marcaciones incompletas que se pagan completos (7 h); el tiempo que falta se recupera la próxima quincena: <b>${recup.join('; ')}</b>.`);
   if (deben.length) F.push(`Personas que quedan debiendo horas en la quincena (se les paga completo y las reponen con tiempo la próxima quincena, salvo días no remunerados): <b>${deben.join(', ')}</b>.`);
+  const comp = Object.entries((S.lote && S.lote.compensaTiempo) || {}).map(([id, nota]) => { const r = R.rows.find(x => x.e.id === id); return r ? `${esc(r.e.n)}: ${hdec(r.ext)} h (${esc(nota)})` : null; }).filter(Boolean);
+  if (comp.length) F.push(`Horas extra que <b>no se pagan</b> en este pago porque se compensan con tiempo libre: <b>${comp.join('; ')}</b>.`);
   const nuevos = emps().filter(e => e.ingresoProv && e.ingreso <= pagoInfo().hasta);
   if (nuevos.length) F.push(`Empleados nuevos de Effi: confirma la fecha de ingreso (por ahora se tomó su primera marcación): <b>${nuevos.map(e => esc(e.n) + ' (' + fdate(e.ingreso) + ')').join(', ')}</b>. Se cambia en Configuración, en la lista de empleados.`);
   const leg = R.rows.filter(r => r.legal && r.legal.length).length;
