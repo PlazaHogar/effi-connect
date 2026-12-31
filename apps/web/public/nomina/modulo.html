@@ -1945,6 +1945,9 @@ async function cargarEnEffi(){
     const k = +f.t_concepto, fijo = CONC[k] && CONC[k].fijo;
     const c = { empleado: +f.empleado, t_concepto: k, detalle: String(f.detalle || CONC[k] && CONC[k].n || '').slice(0, 255), fecha_inicio: f.fecha_inicio, fecha_fin: f.fecha_fin, cantidad: fijo ? 1 : +f.cantidad };
     if (fijo) { c.t_calculo = 1; c.valor_unitario = Math.abs(+f.valor_unitario || +f.valor_estimado || 0); }
+    // Horas extra y recargos: Effi exige el tipo de cálculo. t_calculo 12 = porcentaje sobre el valor de la hora, con el
+    // porcentaje vigente en la fecha (extra diurna 125, nocturna 175, dominical 215/265; recargos 35, 90, 125).
+    else if (CONC[k]) { const pc = pctConcepto(k, f.fecha_inicio); c.t_calculo = 12; c.valor_unitario = Math.round((CONC[k].extra ? 1 + pc : pc) * 10000) / 100; }
     return c;
   });
   if (!conceptos.length) { toast('El pago no tiene conceptos para enviar.'); return; }
