@@ -1947,10 +1947,19 @@ async function cargarEnEffi(){
     if (fijo) { c.t_calculo = 1; c.valor_unitario = Math.abs(+f.valor_unitario || +f.valor_estimado || 0); }
     // Horas extra y recargos: Effi exige el tipo de cálculo. t_calculo 12 = porcentaje sobre el valor de la hora, con el
     // porcentaje vigente en la fecha (extra diurna 125, nocturna 175, dominical 215/265; recargos 35, 90, 125).
-    else if (CONC[k]) { const pc = pctConcepto(k, f.fecha_inicio); c.t_calculo = 12; c.valor_unitario = Math.round((CONC[k].extra ? 1 + pc : pc) * 10000) / 100; }
+    // Horas extra y recargos (decisión de Yesenia, 30 dic 2026): se envía el valor en pesos ya calculado
+    // (salario ÷ 210 × porcentaje vigente), con tipo de cálculo 1 (valor fijo), para que no dependa de la jornada
+    // que tenga cada contrato en Effi. Los cambios de salario los avisa Yesenia y se registran en el panel.
+    else if (CONC[k]) {
+      const e = (emps() || []).find(x => String(x.id) === String(f.cedula)), pc = pctConcepto(k, f.fecha_inicio);
+      const vh = e ? valorHora(ctx(), e) : 0;
+      c.t_calculo = 1; c.valor_unitario = vh ? Math.round(vh * (CONC[k].extra ? 1 + pc : pc) * 100) / 100 : 0;
+    }
     return c;
   });
   if (!conceptos.length) { toast('El pago no tiene conceptos para enviar.'); return; }
+  const sinSal = filas.filter((f, i) => conceptos[i].t_calculo === 1 && !conceptos[i].valor_unitario).map(f => f.nombre);
+  if (sinSal.length) { S.cargaErr = 'Sin salario registrado en el panel (no se puede calcular el valor de la hora): ' + [...new Set(sinSal)].join(', ') + '.'; render(); return; }
   const sinCod = filas.filter((f, i) => !conceptos[i].empleado).map(f => f.nombre);
   if (sinCod.length) { S.cargaErr = 'Sin código de empleado de Effi: ' + sinCod.join(', ') + '. Actualiza las personas en Configuración.'; render(); return; }
   S.cargandoEffi = true; S.cargaErr = null; render();
