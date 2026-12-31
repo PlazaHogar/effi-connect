@@ -619,7 +619,8 @@ function dayCalc(ctx, e, date) {
     // completo (7 h) y lo que no se ve trabajado queda para recuperar con tiempo en la siguiente quincena (aviso en Inicio).
     r.segs.push({ min: diario, noct: false, df, sinExtra: true });
     r.trab = diario; r.recuperar = r.especial ? 0 : Math.max(0, diario - est); r.estimado = est;
-    r.estado = aj && aj.revisado ? 'revisada' : 'incompleta';
+    r.estado = r.especial || (aj && aj.revisado) ? (r.especial ? 'ok' : 'revisada') : 'incompleta';
+    if (r.especial) r.alerts.push('Horario especial con marcaciones incompletas: se pagan las 7 h');
     if (r.estado === 'incompleta') r.alerts.push('Marcación incompleta');
     return r;
   }
